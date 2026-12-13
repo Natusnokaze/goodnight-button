@@ -22,18 +22,30 @@ header{text-align:center;position:relative;z-index:1}.mark{display:flex;align-it
 @media(max-width:355px){.rootInfo{padding-left:19px;padding-right:19px}.quip{font-size:12px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 body[data-quiet="true"] .spark,body[data-quiet="true"] .canopy{animation-play-state:paused}
+ 
+#ritualTitle.chant{font:600 clamp(16px,5vw,23px)/1.55 "Songti SC","STSong",serif;letter-spacing:.02em;white-space:nowrap;color:#ffe6ae;text-shadow:0 0 16px #edb96c65;outline:none;margin:6px 0;min-height:1.6em}
+#incantation{font-size:14px;color:#b9b4c8;margin:8px 0 18px}
+.ritual.black{background:black;transition:background 1.2s}
+.black .ritualBox{opacity:0;transition:opacity 1.2s}
+#nightline{position:absolute;top:46%;left:0;width:100%;text-align:center;color:#cdc2ae;opacity:0;transition:opacity .8s;font:18px/2 "Songti SC",serif;pointer-events:none}
+#nightline.on{opacity:1}
+#settingsView .minor{width:100%;margin:5px 0}
+#settingsView summary{color:#e8ce99;padding:10px;cursor:pointer}
+#panel .actual{display:block;color:#cbc3d5;font-size:14px;margin:12px auto;text-align:center}
+#panel .actual input{display:block;margin:8px auto;width:150px;color:#ffe9bc;background:#191c2b;padding:6px;border:1px solid #756348;border-radius:10px;font-size:17px;color-scheme:dark}
+@media(prefers-reduced-motion:reduce){#nightline,.black .ritualBox{transition:none}}
 </style>
 </head>
 <body>
 <main id="screen" class="screen">
 <header><span class="mark" aria-hidden="true"><i></i><i></i></span><h1>睡 神</h1><p>用一场好觉，交换一点命运的偏爱。</p></header>
 <section id="hero" class="hero" aria-label="命运之树"><div class="artBox"><div id="art" class="art"><div class="artBase"></div><div class="artCrown"></div><svg id="ornaments" aria-hidden="true" viewBox="0 0 724 724"></svg></div></div><span class="treeTag">命运之树</span></section>
-<section class="rootInfo"><div class="stats"><strong id="stage">命运之种</strong><i></i><span>已履行契约 <b id="total">0</b> 次</span></div>
+<section class="rootInfo"><div class="stats"><strong id="stage">命运之种</strong><i></i><span>已遵守约定 <b id="total">0</b> 次</span></div>
 <p id="quip" class="quip" aria-live="polite"></p>
-<button id="sign" class="gold"><span aria-hidden="true">◇</span> 与睡神签订契约 <span aria-hidden="true">◇</span></button>
+<button id="sign" class="gold"><span aria-hidden="true">◇</span> 履行我们的约定 <span aria-hidden="true">◇</span></button>
 <button id="bedLink" class="bed quiet">与睡神的约定　<strong id="bedLabel">23:30</strong> <span aria-hidden="true">✎</span></button>
-<nav class="low" aria-label="其他操作"><button id="nap" class="quiet">午睡 / 临时契约</button><i>·</i><button id="settings" class="quiet">设置</button></nav>
-<p id="modelNote" class="notice" hidden>成长预览 · 原有进度不受影响</p><p id="storageNote" class="notice" hidden>此浏览器无法保存，刷新可能丢失契约。</p>
+<nav class="low" aria-label="其他操作"><button id="nap" class="quiet">午睡 / 临时约定</button><i>·</i><button id="settings" class="quiet">设置</button></nav>
+<p id="modelNote" class="notice" hidden>成长预览 · 原有进度不受影响</p><p id="storageNote" class="notice" hidden>此浏览器无法保存，刷新可能丢失约定。</p>
 </section>
 </main>
 <div id="veil" class="veil" hidden>
@@ -45,8 +57,8 @@ body[data-quiet="true"] .spark,body[data-quiet="true"] .canopy{animation-play-st
 </section>
 </div>
 <div id="ritual" class="ritual" hidden>
-<section class="ritualBox" aria-labelledby="ritualTitle"><div class="sigil" aria-hidden="true">☾</div><h2 id="ritualTitle">契约正在封印</h2>
-<div id="loadView"><p id="incantation"></p><div class="bar" role="progressbar" aria-label="封存契约" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="fill"></span></div><p id="pct" class="pct">0%</p></div>
+<section class="ritualBox" aria-labelledby="ritualTitle"><div class="sigil" aria-hidden="true">☾</div><h2 id="ritualTitle">所有的好运正向你涌来，</h2>
+<div id="loadView"><p id="incantation"></p><div class="bar" role="progressbar" aria-label="睡神施法" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="fill"></span></div><p id="pct" class="pct">0%</p></div>
 <div id="reward" hidden aria-live="polite"></div></section>
 </div>
 <input id="importer" type="file" accept=".json,application/json" hidden>
@@ -94,9 +106,9 @@ const datekey=/^\d{4}-\d{2}-\d{2}$/;
 function validate(s){
 if(!s||s.v!==VERSION||!safeInt(s.seed,0,4294967295)||!(s.bed===null||clock.test(s.bed))||!(s.temp===null||(s.temp&&clock.test(s.temp.bed)&&datekey.test(s.temp.key)))||!Array.isArray(s.records)||s.records.length>20000||!safeInt(s.visits,0,1e9)||!safeInt(s.lastVisit,0,9e15)||!Array.isArray(s.copyHistory)||s.copyHistory.length>10||!s.copyHistory.every(x=>typeof x==='string'&&x.length<=170)||!s.edits||typeof s.edits.key!=='string'||!safeInt(s.edits.n,0,1e9))throw Error('不是有效的睡神备份');
 let ids=new Set(), nights=new Set(),honesty=0, pending=new Set();
-for(const r of s.records){if(!r||typeof r.id!=='string'||!/^[-\w]{4,80}$/.test(r.id)||ids.has(r.id)||!['night','nap'].includes(r.type)||!datekey.test(r.key)||!safeInt(r.at,0,9e15)||r.readyAt!==r.at+(r.type==='night'?4*H:45*MIN)||!safeInt(r.duration,5000,10000)||r.tier!==getTier(r.duration)||!['pending','yes','no'].includes(r.state)||!Array.isArray(r.bits)||r.bits.length!==(r.tier>=3?3:2)||!([.6,.8,1,1.2,1.5,2].includes(r.factor))||(r.type==='night'?(!clock.test(r.bed)||!safeInt(r.target,0,9e15)||r.factor!==multiplier((r.at-r.target)/MIN)):(r.bed!==null||r.target!==null||r.factor!==1))||!(r.boon===null||safeInt(r.boon,0,53))||!(r.state==='pending'?r.resolvedAt===null:safeInt(r.resolvedAt,r.readyAt,9e15)))throw Error('备份中有损坏的契约');
-ids.add(r.id);if(r.type==='night'){if(nights.has(r.key))throw Error('备份中有重复的夜间契约');nights.add(r.key)}
-if(r.state==='no')honesty++;if(r.state==='pending'){if(pending.has(r.type))throw Error('备份中有重复待确认契约');pending.add(r.type)}
+for(const r of s.records){if(!r||typeof r.id!=='string'||!/^[-\w]{4,80}$/.test(r.id)||ids.has(r.id)||!['night','nap'].includes(r.type)||!datekey.test(r.key)||!safeInt(r.at,0,9e15)||r.readyAt!==r.at+(r.type==='night'?4*H:45*MIN)||!safeInt(r.duration,5000,10000)||r.tier!==getTier(r.duration)||!['pending','yes','no'].includes(r.state)||!Array.isArray(r.bits)||r.bits.length!==(r.tier>=3?3:2)||!([.6,.8,1,1.2,1.5,2].includes(r.factor))||(r.type==='night'?(!clock.test(r.bed)||!safeInt(r.target,0,9e15)||r.factor!==multiplier((r.at-r.target)/MIN)):(r.bed!==null||r.target!==null||r.factor!==1))||!(r.boon===null||safeInt(r.boon,0,53))||!(r.state==='pending'?r.resolvedAt===null:safeInt(r.resolvedAt,r.readyAt,9e15)))throw Error('备份中有损坏的约定');
+ids.add(r.id);if(r.type==='night'){if(nights.has(r.key))throw Error('备份中有重复的夜间约定');nights.add(r.key)}
+if(r.state==='no')honesty++;if(r.state==='pending'){if(pending.has(r.type))throw Error('备份中有重复待确认约定');pending.add(r.type)}
 const used=new Set();for(const bit of r.bits){if(!bit||!safeInt(bit.a,0,5)||!safeInt(bit.k,0,attrs[bit.a][2].length-1)||!safeInt(bit.score,1,250)||used.has(bit.a))throw Error('备份中奖励记录损坏');used.add(bit.a)}
 }
 if(s.honesty!==honesty)throw Error('备份数据不一致');
@@ -105,7 +117,7 @@ return s}
 return {MIN,H,KEY,attrs,ranks,fresh,cycle,bedAt,setBed,clockDate,multiplier,getTier,eligible,sign,resolve,due,totals,stage,streak,misses,validate}
 });
 
-const COPY={"normal":["诚实一点，这里只有你和神。","请根据实际情况填写，禁止许愿。","这是睡眠计划，不是新年愿望。","你负责睡觉，我负责安排好运。","希望这次我们都能认真一点。","本神接受讨价还价，但不接受画饼。","让我看看今天的你有多大的野心。","你可以骗我，但你骗不了明天早上的你。","本神掐指一算，你又想熬夜。","别紧张，违约暂时还不扣阳寿。","万一下一条真有用呢？我替你担这个风险。","今天没解决的事，可以在明天继续没解决。","天上没有网。你说巧不巧。","这会儿连月亮都把亮度调低了。","你没看的那条，归我刷了。","放心，我不会趁你睡着把地球转快。","今晚不必再长见识了，长点精神吧。","睡一觉吧，凡人的脑子也值得下班。","先把手机放下，我替你看着天。","眼睛闭上，宇宙就没那么多意见了。","今晚还剩一件事：别再给自己安排事。","你那点舍不得，我都见过。","星星负责熬夜，你不用跟它们抢活。","再大的事也可以在枕头边等一会儿。","手机可以倒扣，你不用倒着睡。","月亮上没有热搜，也没见它错过什么。","今天在这里打个句号。别打省略号。","本神的值班表上，只有你需要下班。","睡前最划算的一笔交易，不需要支付密码。","凡人，别对一条还没刷到的东西太有感情。","不急，这棵树不会催你。","你负责闭眼，我负责守着这座岛。"],"first":["初次见面，凡人。","诚实一点，这里只有你和神。","你的时间你来定，本神只负责记着。","不用发誓。先给自己定一个能做到的时刻。","你不用信我，信一下今晚的自己就行。","在我们这儿，枕头比手机有优先权。"],"later":["你确定这是调整计划，而不是给自己找借口？🙄","我可是神，你那点小心思我能不知道？","行吧，谁让我这么宠你呢。","你在人间是做律师的吗？这么擅长修改条款。","合同宽限不是邀请你再加一集。","改晚可以，别把明天也往后改。","行。月亮没意见，但它也没替你早起。","本神批了，枕头保留上诉权。","这个补充条款，不许写成连载。","晚一点没关系，记得真回来。"],"earlier":["哦？你终于开始珍惜这条命了？","看来我的信徒正在觉醒。","明天的你托我向你表示感谢。","这么早？我连台词都没背完。","你把今天还给自己了一点。","难得轮到我等你的闹钟。","本神还没催，你倒先关门了。","这条肯定不是推荐算法教你的。","时针往回走了一小格，真好。","改早是好事，做到了再骄傲。"],"editMany":["我们今天已经谈判过几次了？","本神第一次见到这么灵活的契约精神。","再改下去，天都要亮了。","先定一个就行，不用当场辩赢时钟。","要不请枕头来当第三方见证？","本神的笔有墨，但今晚不想抄太多遍。"],"streak7":["连续七天了，说实话，你有点让我刮目相看。","不错，本神开始对你有所期待了。","七晚没失约。月亮都记住你的时间了。","整整一周，你把自己的话当回事了。","第一周最难的，不是签字，是离开。","树长出了新枝。它可没偷偷替你补签。"],"streak30":["一个月了，你似乎真的改变了命运。","最近财神爷都开始打听你了。","三十个夜晚，你给自己留了真正的空白。","一个月。凡人，你居然比我准时。","这棵树的叶子有点吵，它们都在夸你。","夜色还是那片夜色，回来的你已经不同了。"],"misses":["咱们要不要先定一个人类能做到的时间？","没关系，本神最不缺的就是时间。","先别签一个完美的约，签一个能兑现的。","那几晚过去了。这晚还能从这里开始。","休息不是给我交的作业。","要是计划太难，先把门槛放低一点。"],"late1":["你是不是忘了自己是需要睡觉的生物？","凌晨一点的意见，留到明早重审。","这会儿再刷到好东西，你也没精神用了。","现在来还来得及，本神没锁门。","月亮值夜班有工资。你有吗？","这一晚不完美，也值得有个结尾。"],"late2":["都这个点了，咱就别走流程了吧？","两点了。我只说一句：去睡。","宇宙还醒着，你不用代表它。","行，不问为什么。枕头见。","我不会因为你来晚了就把门关上。","不是明早再开始。就是现在。"],"back":["好久不见，你的树一直在等你。","我还以为你已经修炼到不用睡觉了。","这座岛没搬家。坐一会儿，或者直接去睡。","树不记仇。它记得你来过。","好久不见。你没错过什么必须补做的。","欢迎回来，不需要提交缺席说明。"],"special":["新年快乐。今晚不必把整年都想明白。","跨年也可以早睡，本神保证日历照样翻页。","冬至的夜很长，不用把它刷完。","今晚的月亮有额外出场费，你没有。"],"load":["正在查阅你的命运……","正在收购附近的好运……","正在说服财神爷……","正在修改平行宇宙……","正在为你安排一次巧合……","正在偷偷提高你的运气上限……","正在检查你最近有没有做好事……","正在向宇宙提交申请……","正在请月亮代签……","正在把最后一条动态收进抽屉……","正在给枕头盖章……","正在把今天的杂音调低……","正在路过一颗打瞌睡的星星……","正在把厄运退回寄件人……","正在给幸运写一个不尴尬的开头……","正在把好运藏进醒来的第一口气……","正在翻阅明天的未公开彩蛋……","正在给你的树换一片新叶……","正在封存契约……","正在叮嘱明天别迟到……","正在为一个好消息预留座位……","正在把明天的死胡同改成转角……","正在和时间磨最后一个条款……","正在给宇宙补盖公章……"],"nap":["太阳还在值班。你可以先下班。","小睡也算，本神没规定月亮必须在场。","借你一小段安静，人间的事先别回。","午睡不是逃跑，是给自己留个座位。","这个点，本神也不介意跟着眯一下。","不必解释现在几点，你困了就够了。","这一小觉不改晚上的约定。","今天的世界，先关小一会儿。"]};
+const COPY={"normal":["诚实一点，这里只有你和神。","请根据实际情况填写，禁止许愿。","这是睡眠计划，不是新年愿望。","你负责睡觉，我负责安排好运。","希望这次我们都能认真一点。","本神接受讨价还价，但不接受画饼。","让我看看今天的你有多大的野心。","你可以骗我，但你骗不了明天早上的你。","本神掐指一算，你又想熬夜。","别紧张，慢慢来就好。","万一下一条真有用呢？我替你担这个风险。","今天没解决的事，可以在明天继续没解决。","天上没有网。你说巧不巧。","这会儿连月亮都把亮度调低了。","你没看的那条，归我刷了。","放心，我不会趁你睡着把地球转快。","今晚不必再长见识了，长点精神吧。","睡一觉吧，凡人的脑子也值得下班。","先把手机放下，我替你看着天。","眼睛闭上，宇宙就没那么多意见了。","今晚还剩一件事：别再给自己安排事。","你那点舍不得，我都见过。","星星负责熬夜，你不用跟它们抢活。","再大的事也可以在枕头边等一会儿。","手机可以倒扣，你不用倒着睡。","月亮上没有热搜，也没见它错过什么。","今天在这里打个句号。别打省略号。","本神的值班表上，只有你需要下班。","睡前最划算的一笔交易，不需要支付密码。","凡人，别对一条还没刷到的东西太有感情。","不急，这棵树不会催你。","你负责闭眼，我负责守着这座岛。"],"first":["初次见面，凡人。","诚实一点，这里只有你和神。","你的时间你来定，本神只负责记着。","不用发誓。先给自己定一个能做到的时刻。","你不用信我，信一下今晚的自己就行。","在我们这儿，枕头比手机有优先权。"],"later":["你确定这是调整计划，而不是给自己找借口？🙄","我可是神，你那点小心思我能不知道？","行吧，谁让我这么宠你呢。","你在人间是做律师的吗？这么擅长修改条款。","合同宽限不是邀请你再加一集。","改晚可以，别把明天也往后改。","行。月亮没意见，但它也没替你早起。","本神批了，枕头保留上诉权。","这个补充条款，不许写成连载。","晚一点没关系，记得真回来。"],"earlier":["哦？你终于开始珍惜这条命了？","看来我的信徒正在觉醒。","明天的你托我向你表示感谢。","这么早？我连台词都没背完。","你把今天还给自己了一点。","难得轮到我等你的闹钟。","本神还没催，你倒先关门了。","这条肯定不是推荐算法教你的。","时针往回走了一小格，真好。","改早是好事，做到了再骄傲。"],"editMany":["我们今天已经谈判过几次了？","本神第一次见到这么灵活的约定精神。","再改下去，天都要亮了。","先定一个就行，不用当场辩赢时钟。","要不请枕头来当第三方见证？","本神的笔有墨，但今晚不想抄太多遍。"],"streak7":["连续七天了，说实话，你有点让我刮目相看。","不错，本神开始对你有所期待了。","七晚没失约。月亮都记住你的时间了。","整整一周，你把自己的话当回事了。","第一周最难的，不是签字，是离开。","树长出了新枝。它可没偷偷替你补签。"],"streak30":["一个月了，你似乎真的改变了命运。","最近财神爷都开始打听你了。","三十个夜晚，你给自己留了真正的空白。","一个月。凡人，你居然比我准时。","这棵树的叶子有点吵，它们都在夸你。","夜色还是那片夜色，回来的你已经不同了。"],"misses":["咱们要不要先定一个人类能做到的时间？","没关系，本神最不缺的就是时间。","先别签一个完美的约，签一个能兑现的。","那几晚过去了。这晚还能从这里开始。","休息不是给我交的作业。","要是计划太难，先把门槛放低一点。"],"late1":["你是不是忘了自己是需要睡觉的生物？","凌晨一点的意见，留到明早重审。","这会儿再刷到好东西，你也没精神用了。","现在来还来得及，本神没锁门。","月亮值夜班有工资。你有吗？","这一晚不完美，也值得有个结尾。"],"late2":["都这个点了，咱就别走流程了吧？","两点了。我只说一句：去睡。","宇宙还醒着，你不用代表它。","行，不问为什么。枕头见。","我不会因为你来晚了就把门关上。","不是明早再开始。就是现在。"],"back":["好久不见，你的树一直在等你。","我还以为你已经修炼到不用睡觉了。","这座岛没搬家。坐一会儿，或者直接去睡。","树不记仇。它记得你来过。","好久不见。你没错过什么必须补做的。","欢迎回来，不需要提交缺席说明。"],"special":["新年快乐。今晚不必把整年都想明白。","跨年也可以早睡，本神保证日历照样翻页。","冬至的夜很长，不用把它刷完。","今晚的月亮有额外出场费，你没有。"],"load":[],"nap":["太阳还在值班。你可以先下班。","小睡也算，本神没规定月亮必须在场。","借你一小段安静，人间的事先别回。","午睡不是逃跑，是给自己留个座位。","这个点，本神也不介意跟着眯一下。","不必解释现在几点，你困了就够了。","这一小觉不改晚上的约定。","今天的世界，先关小一会儿。"]};
 const BOONS=[["命运的偏爱","未来24小时，一件原本不太顺利的事情将出现转机。"],["因果豁免","随机抵消一次即将发生的小倒霉事件。"],["世界的善意","你将在不经意间收到一份来自他人的善意。"],["平行宇宙修正","你已进入一个对你更加有利的时间线。"],["蝴蝶效应","这一次提前入睡，将在未来某一天产生意想不到的积极影响。"],["睡神的私心","睡神偷偷为你安排了一件好事，但拒绝透露具体内容。"],["永不迷路的钥匙","醒来后，一件以为丢了的小东西决定现身。"],["恰好的红灯","有一盏红灯会替你拦下一件原本要赶上的麻烦。"],["第六口咖啡","一件困扰你的事，会在喝到一半时有个新解法。"],["座位保留","某个你以为没位置的地方，会刚好空出一个位置。"],["句号护符","一件拖了很久的小事，终于愿意结束。"],["好风来信","今天会有一阵风，让你想起一件好事。"],["镜中偏爱","你会遇到光线特别站在你这边的一刻。"],["灵光回拨","一个忘掉的念头，会在需要它时再响一次。"],["麻烦绕道","原本打算经过你的一件小麻烦，临时改了道。"],["消息准点","你等的答案不一定快，但会在刚好用得上的时候来。"],["迟到免责券","一次无伤大雅的小迟到会意外变得无所谓。"],["平价好物雷达","你想买的一件普通东西，碰巧遇到好价。"],["会意的碰巧","你没说完的一句话，有人刚好明白。"],["小雨许可","下雨时刚好有处能躲，而且不挤。"],["半小时借据","明天有一段空白，会被还到你手上。"],["盲区星图","一件一直没注意到的好事，会漏一点光给你看。"],["问题自己变小","某个看起来很大的问题，会先缩一圈再见你。"],["无意义的快乐","你会为一件没什么用的事笑出来。"],["月亮的退货单","一份本来不属于你的烦恼，已退回原处。"],["梦里打稿","醒来那刻，你会隐约知道一句话该怎么说。"],["相熟的陌生人","有人给你一种很自然的亲切感。"],["安静特许","你最需要安静的时候，周围刚好安静一点。"],["不用解释","某次不必把话讲得很完整，也有人懂。"],["小小的反转","原本随手做的一件事，后来变得有用。"],["雨后加成","等得起的一件事，等一等会更好。"],["走神拾遗","一次无心走神，会帮你找回一个念头。"],["报时星星","某个很合适的时间点，你会刚好想起该做什么。"],["旧朋友重影","熟悉的声音、气味或一句话，会把某段好记忆带回来。"],["不相干的答案","答案不会出现在你正在查的地方。"],["留给你的最后一个","你晚到一步，想要的东西却还剩一个。"],["微弱但准确","有个很小的直觉，刚好能节省一次试错。"],["不晃的电梯","某段平常烦躁的等待会比记忆里短一点。"],["顺手的善意","你随手帮的一点忙，会被人认真记得。"],["早点说清楚","一个本来容易误会的地方，会有人先解释。"],["好运试穿","某件本来不敢试的小事，试过发现还挺合适。"],["重看一眼","很普通的东西，第二眼会露出一个有趣的小细节。"],["梦境找零","做完一件正事，还有一点精力可以留给自己。"],["雀鸟预告","一个微小的好兆头，会先于好消息经过。"],["被允许歇会儿","明天有件事，比你想象中更能等。"],["好运过门不入","有些麻烦没有发生，就算它来过了。"],["当场想起来","一个差点忘了的重要小事，会在来得及的时候想起。"],["擦肩的同频","你会和别人恰好讲出同一个很小的想法。"],["故事欠你一页","一件以为结束的开心事，还会有一小段续篇。"],["耐心返利","某件你没催促的事，可能自己往前动了一点。"],["风向微调","熟路上的一件小事，会开始变顺。"],["睡神的撤回","本神撤回了一份小倒霉。具体不透露。"],["下次刚刚好","这次没赶上的某件小事，会留下一个更舒服的下次。"],["树下窃语","命运之树听见一个好消息，决定等你醒了再转告。"]];
 
 (()=>{
@@ -122,7 +134,7 @@ function persist(){if(demo)return true;try{localStorage.setItem(E.KEY,JSON.strin
 async function tx(fn){const run=()=>{if(!demo&&available){try{s=stored()||s}catch{available=false}}const result=fn();if(result!==null&&result!==false)persist();return result};return !demo&&navigator.locks?navigator.locks.request(E.KEY,run):run()}
 function choose(group,record=true){const pool=COPY[group]||COPY.normal;const combined=group==='load'?pool:[...pool,...COPY.normal];let options=(group==='normal'?pool:pool.filter(t=>!s.copyHistory.includes(t)));options=options.filter(t=>!s.copyHistory.includes(t));if(!options.length)options=combined.filter(t=>!s.copyHistory.includes(t));const line=(options.length?options:pool)[Math.floor(Math.random()*(options.length||pool.length))];if(record)s.copyHistory=[...s.copyHistory,line].slice(-10);return line}
 function context(ms){const d=new Date(ms),h=d.getHours();if((d.getMonth()===0&&d.getDate()===1)||(d.getMonth()===11&&[21,22,31].includes(d.getDate())))return 'special';if(h>=2&&h<5)return 'late2';if(h>=1&&h<2)return 'late1';if(s.lastVisit&&ms-s.lastVisit>=8*24*E.H)return 'back';const st=E.streak(s,ms);if(st>=30)return 'streak30';if(st>=7)return 'streak7';if(E.misses(s))return 'misses';return 'normal'}
-function banter(ms){if(demo)return preview===1?'第一份契约。别小看这两片叶子。':preview===30?'三十份契约了。树比我还会记账。':preview===365?'这一年的好运，有一部分是你亲手种的。':COPY.normal[10+sample.indexOf(preview)];
+function banter(ms){if(demo)return preview===1?'第一份约定。别小看这两片叶子。':preview===30?'三十份约定了。树比我还会记账。':preview===365?'这一年的好运，有一部分是你亲手种的。':COPY.normal[10+sample.indexOf(preview)];
 const k=E.cycle(ms);if(!s.home||s.home.key!==k){s.home={key:k,text:choose(context(ms))};persist()}return s.home.text}
 const svgNS='http://www.w3.org/2000/svg';
 function el(tag,attrs,parent){const e=document.createElementNS(svgNS,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);parent.appendChild(e);return e}
@@ -166,7 +178,7 @@ function drawHome(repaint=true){const ms=now(), data=demo?{n:preview,stats:[1,.7
  $('stage').textContent=E.stage(data.n);$('total').textContent=data.n;$('bedLabel').textContent=E.bedAt(s,ms)+(!demo&&s.temp?.key===E.cycle(ms)?' · 今晚':'');
  $('quip').textContent=sessionBanter||banter(ms);$('modelNote').hidden=!demo;$('storageNote').hidden=available;
  const lockNight=!demo&&!E.eligible(s,'night',ms);
- $('sign').disabled=demo||lockNight;$('sign').innerHTML=lockNight?'本晚契约已封存':'<span aria-hidden="true">◇</span> 与睡神签订契约 <span aria-hidden="true">◇</span>';
+ $('sign').disabled=demo||lockNight;$('sign').innerHTML=lockNight?'今晚已赴约':'<span aria-hidden="true">◇</span> 履行我们的约定 <span aria-hidden="true">◇</span>';
  $('nap').disabled=demo||!E.eligible(s,'nap',ms);$('bedLink').disabled=demo;
  if(repaint)design(data.n,data.stats)
 }
@@ -174,17 +186,55 @@ function btn(label,fn,cls='minor'){const b=document.createElement('button');b.ty
 function announce(line){sessionBanter=line;drawHome(false)}
 function modal(title,sub,mode){lastModal=document.activeElement;dialogMode=mode;$('ptitle').textContent=title;$('psub').textContent=sub;$('actions').replaceChildren();$('settingsView').replaceChildren();$('settingsView').hidden=true;
  $('veil').hidden=false;$('screen').inert=true;$('panel').focus()}
-function close(restore=true){$('veil').hidden=true;$('screen').inert=false;dialogMode='';if(restore&&lastModal?.isConnected)lastModal.focus()}
+function close(restore=true){$('panel').querySelector('.actual')?.remove();$('veil').hidden=true;$('screen').inert=false;dialogMode='';if(restore&&lastModal?.isConnected)lastModal.focus()}
 function lockRitual(yes){$('ritual').hidden=!yes;$('screen').inert=yes||!$('veil').hidden;document.body.dataset.quiet=String(yes||document.hidden)}
+let blackUntil=0,nightJobs=[];
+const nightline=div('','');nightline.id='nightline';$('ritual').append(nightline);
+function clearNight(){nightJobs.forEach(clearTimeout);nightJobs=[];$('ritual').classList.remove('black','dim');nightline.className='';nightline.textContent=''}
+function lights(r,back=false){
+ clearNight();blackUntil=r.at+120000;
+ const after=(n,f)=>nightJobs.push(setTimeout(f,n));
+ const say=t=>{nightline.textContent=t;nightline.className='on'};
+ if(back){$('ritual').classList.add('black');say('我们刚刚是不是说好了？');after(2700,()=>nightline.className='');return}
+ after(3500,()=>$('ritual').classList.add('dim'));
+ after(5700,()=>$('ritual').classList.add('black'));
+ after(7000,()=>say('好了，接下来的事交给我吧。'));
+ after(9200,()=>nightline.className='');
+ after(10100,()=>say('现在，把手机翻过去。'));
+ after(13000,()=>nightline.className='');
+}
+$('ritual').addEventListener('click',()=>{if(ended&&$('ritual').classList.contains('black'))openReturn()});
+document.addEventListener('keydown',e=>{if(ended&&e.key==='Escape')openReturn()});
+function report(){
+ const rows=s.records.filter(r=>r.type==='night'&&r.state!=='pending'),yes=rows.filter(r=>r.state==='yes').length;
+ const times=rows.filter(r=>typeof r.off==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(r.off)).map(r=>Math.round((E.clockDate(r.at,r.off)-r.target)/60000));
+ modal('我的守约记录','仅统计已确认的夜间约定。闭眼休息就算守约，不必马上睡着。','report');
+ const sec=$('settingsView');sec.hidden=false;
+ sec.append(div('seal',rows.length?'放下手机 '+yes+' / '+rows.length+' 次 · '+Math.round(yes/rows.length*100)+'%':'还没有已确认的夜间约定'));
+ if(times.length){const avg=Math.round(times.reduce((a,b)=>a+b,0)/times.length);sec.append(div('hint','按时放下手机 '+times.filter(n=>n<=0).length+' / '+times.length+' 次'),div('hint',avg===0?'平均与约定时间一致':'平均比约定时间'+(avg<0?'早':'晚')+Math.abs(avg)+' 分钟'))}
+ sec.append(div('tiny','时间统计只使用你填写的记录，不含午睡。未填写的日期不计入平均值。'));
+ for(const r of rows.slice(-7).reverse())sec.append(div('tiny',r.key+'　'+(r.state==='yes'?'守约':'又刷了一会儿')+'　'+(typeof r.off==='string'?r.off:'未填')));
+ $('actions').append(btn('返回设置',settings))
+}
+function remind(){
+ modal('让睡神来找我','凡人，属于你的好运已经准备好了。','remind');
+ const sec=$('settingsView');sec.hidden=false;
+ const url='https://natusnokaze.github.io/goodnight-button/';
+ sec.append(div('hint','每天 '+(s.bed||'23:30')+' · 以长期约定为准'),div('tiny','在 iPhone「提醒事项」中新建提醒，粘贴标题，在详细信息中填入网址，设置时间并选「每天」重复。'),div('tiny','改时间或关闭提醒请到系统中操作。提前赴约后，系统仍会按时提醒。'));
+ function copy(name,value){const b=btn(name,async()=>{try{await navigator.clipboard.writeText(value);b.textContent='已复制'}catch{const v=div('tiny',value);v.style.cssText='user-select:text;-webkit-user-select:text;overflow-wrap:anywhere';b.replaceWith(v)}});sec.append(b)}
+ copy('复制提醒标题','🌙 睡神 · 属于你的好运已经准备好了');copy('复制睡神网址',url);
+ $('actions').append(btn('返回设置',settings))
+}
+
 function settings(){
  modal('设置','树的进度只存在这台设备上。换手机前，记得带走你的备份。','settings');const section=$('settingsView');section.hidden=false;
  const {n,stats}=demo?{n:preview,stats:[1,.78,.85,.62,.69,.55].map((w,i)=>Math.round(w*preview*(22+i*2)))}:E.totals(s);
- const summary=document.createElement('p');summary.className='tiny';summary.textContent='累计履约 '+n+' 次'+(!demo?'　·　诚实 +'+s.honesty:'');section.append(summary);
+ const summary=document.createElement('p');summary.className='tiny';summary.textContent='累计赴约 '+n+' 次'+(!demo?'　·　诚实 +'+s.honesty:'');section.append(summary);
  const ul=document.createElement('ul');ul.className='branchRows';
  E.attrs.forEach(([a,c],i)=>{const li=document.createElement('li'),label=document.createElement('span'),point=document.createElement('span');label.textContent=a;label.style.color=c;point.textContent=stats[i].toLocaleString('zh-CN');li.append(label,point);ul.append(li)});section.append(ul);
  const info=document.createElement('p');info.className='tiny';info.textContent='iPhone Safari：分享 → 添加到主屏幕。';section.append(info);
  if(demo){const ls=document.createElement('div');ls.className='previewLinks';for(const day of [0,1,3,7,14,30,60,100,180,365]){const aa=document.createElement('a');aa.href='?preview=1&tree='+day;aa.textContent=day;ls.append(aa)}ls.style.flexWrap='wrap';section.append(ls);const exit=document.createElement('a');exit.href=location.pathname;exit.textContent='退出预览';exit.style.color='#e0c48c';section.append(exit)}
- if(!demo)$('actions').append(btn('导出我的树',download),btn('从备份恢复',()=>$('importer').click()));$('actions').append(btn('返回',()=>close(),'quiet cancel'));
+ if(!demo)section.prepend(btn('我的守约记录',report),btn('让睡神来找我',remind));if(!demo)$('actions').append(btn('导出我的树',download),btn('从备份恢复',()=>$('importer').click()));$('actions').append(btn('返回',()=>close(),'quiet cancel'));
 }
 function timeSetup(first=false){
  const time=E.bedAt(s,now());const line=first?'诚实一点，这里只有你和神。':choose(context(now()),true);if(!first)persist();
@@ -193,13 +243,15 @@ function timeSetup(first=false){
  const accept=scope=>async()=>{if(!input.reportValidity()||!input.value)return;
  const c=await tx(()=>E.setBed(s,input.value,scope,now()));if(c===null)return;close(false);
  if(!first){sessionBanter=choose(c);persist()}drawHome();maybeDue()};
- if(first)$('actions').append(btn('就这么说定了',accept('permanent'),'gold'),btn('先签临时契约',()=>{close(false);return openNap()},'quiet cancel'));
+ if(first)$('actions').append(btn('就这么说定了',accept('permanent'),'gold'),btn('先定临时约定',()=>{close(false);return openNap()},'quiet cancel'));
  else $('actions').append(btn('仅限今晚',accept('once'),'gold'),btn('以后都按这个时间',accept('permanent')),btn('算了，还是原来的好',()=>close(),'quiet cancel'));
 }
-function openNap(){modal('午睡 / 临时契约',choose('nap'), 'nap');persist();$('actions').append(btn('签约，放下手机',()=>start('nap'),'gold'),btn('返回',()=>{close();if(!s.bed)timeSetup(true)},'quiet cancel'))}
+function openNap(){modal('午睡 / 临时约定',choose('nap'), 'nap');persist();$('actions').append(btn('履行我们的约定',()=>start('nap'),'gold'),btn('返回',()=>{close();if(!s.bed)timeSetup(true)},'quiet cancel'))}
 function maybeDue(){if(demo||ended||current||dialogMode||!$('ritual').hidden)return;const r=E.due(s,now());if(!r)return;
- modal('上一次签订契约后，你真的放下手机了吗？',r.type==='nap'?'这份是午睡 / 临时契约。':'这份是夜间契约。','due');
- const settle=yes=>async()=>{const res=await tx(()=>E.resolve(s,r.id,yes,now()));close(false);
+ modal('上次赴约后，你放下手机了吗？',r.type==='nap'?'这份是午睡 / 临时约定。':'这份是夜间约定。','due');
+ const actual=document.createElement('input');actual.type='time';
+ if(r.type==='night'){const label=div('actual','实际停止刷手机的时间（选填）','label');label.append(actual);$('actions').before(label)}
+ const settle=yes=>async()=>{const res=await tx(()=>{const entry=E.resolve(s,r.id,yes,now());if(entry&&actual.value)entry.off=actual.value;return entry});close(false);
  if(!res){drawHome();return}sessionBanter=yes?'祝福到账。你的树又长了一点。':'没关系，至少你没有骗我。诚实 +1';drawHome();
  if(yes){const st=E.streak(s,now());if(res.type==='night'&&(st===7||st===30)){sessionBanter='祝福到账。'+choose(st===30?'streak30':'streak7');persist();drawHome(false)}$('screen').classList.remove('growing');void $('hero').offsetWidth;$('screen').classList.add('growing');setTimeout(()=>$('screen').classList.remove('growing'),2500)}
  if(E.due(s,now()))setTimeout(maybeDue,yes?2300:1050);
@@ -212,24 +264,35 @@ async function start(type){
  close(false);drawHome(false);animate(r)
 }
 function animate(r){
- current=r.id;$('ritualTitle').textContent='契约正在封印';$('ritual').classList.remove('dim');$('loadView').hidden=false;$('reward').hidden=true;lockRitual(true);$('ritualTitle').setAttribute('tabindex','-1');$('ritualTitle').focus({preventScroll:true});const bar=$('fill').parentNode;
- const rng=seeded(r.at>>>0), order=[];while(order.length<3){const j=Math.floor(rng()*COPY.load.length);if(!order.includes(j))order.push(j)}
- let phase=-1;
- const tick=()=>{const a=Math.min(1,Math.max(0,(now()-r.at)/r.duration));const pct=Math.floor(a*100), step=Math.min(2,Math.floor(a*3));
- $('fill').style.transform='scaleX('+a+')';bar.setAttribute('aria-valuenow',pct);$('pct').textContent=pct+'%';if(step!==phase){phase=step;$('incantation').textContent=COPY.load[order[step]]}
+ current=r.id;$('ritualTitle').textContent='所有的好运正向你涌来，';$('ritual').classList.remove('dim');$('loadView').hidden=false;$('reward').hidden=true;lockRitual(true);$('ritualTitle').setAttribute('tabindex','-1');$('ritualTitle').focus({preventScroll:true});const bar=$('fill').parentNode;
+ const title=$('ritualTitle');
+ title.classList.add('chant');
+ $('incantation').textContent='约定已生效，睡神正在施法';
+ const lines=['所有的好运正向你涌来，','一切的发生皆有利于你。','安心入睡吧，','醒来时，愿命运格外偏爱你。'];
+ title.setAttribute('aria-label',lines.join(''));
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const tick=()=>{const a=Math.min(1,Math.max(0,(now()-r.at)/r.duration));const pct=Math.floor(a*100);
+ $('fill').style.transform='scaleX('+a+')';bar.setAttribute('aria-valuenow',pct);$('pct').textContent=pct+'%';
+ const t=a*(r.duration>=9600?2:1)%1;
+ const stops=[0,.26,.54,.70,1], i=stops.findIndex(v=>v>t)-1, p=(t-stops[i])/(stops[i+1]-stops[i]);
+ if(title.textContent!==lines[i])title.textContent=lines[i];
+ if(!reduced){const y=Math.max(0,1-p*5)-Math.max(0,p*5-4);title.style.transform='translateY('+y*14+'px)';title.style.opacity=1-Math.abs(y)}
  if(a<1)rAF=requestAnimationFrame(tick);else finish(r)};
  cancelAnimationFrame(rAF);tick();
 }
 function div(cls,txt,tag='p'){const x=document.createElement(tag);x.className=cls;x.textContent=txt;return x}
 function finish(r){
- current='';ended=true;$('ritualTitle').textContent='契约成立';$('loadView').hidden=true;const area=$('reward');area.hidden=false;area.replaceChildren();
+ const title=$('ritualTitle');title.removeAttribute('aria-label');title.classList.remove('chant');title.removeAttribute('style');
+ if(now()-r.at>=r.duration+12500){openReturn();return}
+
+ current='';ended=true;$('ritualTitle').textContent='祝福已降临';$('loadView').hidden=true;const area=$('reward');area.hidden=false;area.replaceChildren();
  area.append(div('seal',E.ranks[r.tier]+'级祝福 · 暂由睡神保管'));
  r.bits.forEach(bit=>{const item=div('rewardline','', 'div'), a=E.attrs[bit.a];const name=div('',a[2][bit.k],'span');name.style.color=a[1];item.append(name,div('','+'+bit.score+(a[2][bit.k]==='自律属性'?'':'%'),'b'));area.append(item)});
  if(r.boon!==null){const [a,b]=BOONS[r.boon];const x=div('boon','', 'div');x.append(div('',a,'strong'),div('',b));area.append(x)}
- area.append(div('cost','契约代价：立即放下手机，闭上眼睛。'),div('tiny','温馨提醒：再刷一条，刚才的好运就当你拒收了哦。🙄'),div('tiny','回来确认履约后，祝福才会到账。虚拟奖励，仅供娱乐。'));
- setTimeout(()=>$('ritual').classList.add('dim'),1950);
+ area.append(div('cost','我们的约定是放下手机，闭眼休息。'),div('tiny','温馨提醒：再刷一条，刚才的好运就当你拒收了哦。🙄'),div('tiny','回来确认守约后，祝福才会到账。虚拟奖励，仅供娱乐。'));
+ lights(r);
 }
-function openReturn(){ended=false;current='';cancelAnimationFrame(rAF);lockRitual(false);drawHome();maybeDue();if(!s.bed&&!dialogMode&&!demo)timeSetup(true)}
+function openReturn(){clearNight();ended=false;current='';cancelAnimationFrame(rAF);lockRitual(false);drawHome();maybeDue();if(!s.bed&&!dialogMode&&!demo)timeSetup(true)}
 function download(){const data=new Blob([JSON.stringify(s,null,2)],{type:'application/json'});const u=URL.createObjectURL(data);const link=document.createElement('a');link.href=u;link.download='睡神-命运之树-'+E.cycle(now())+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(u),15000)}
 $('importer').addEventListener('change',async e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;try{if(file.size>12*1024*1024)throw Error('文件过大');const v=E.validate(JSON.parse(await file.text()));modal('恢复命运之树？','这会用备份替换这台设备上现有的睡神进度；不能自动合并。','restore');
  $('actions').append(btn('替换为备份',async()=>{await tx(()=>{s=v;return true});close(false);announce('你的树已经回来了。');drawHome();maybeDue()},'gold'),btn('取消，保留当前进度',settings,'quiet cancel'));
@@ -237,11 +300,12 @@ $('importer').addEventListener('change',async e=>{const file=e.target.files?.[0]
 $('sign').addEventListener('click',()=>start('night'));$('nap').addEventListener('click',openNap);$('bedLink').addEventListener('click',()=>timeSetup(!s.bed));$('settings').addEventListener('click',settings);
 document.addEventListener('keydown',e=>{if($('veil').hidden)return;if(e.key==='Escape'&&!['first','due'].includes(dialogMode)){close();return}if(e.key!=='Tab')return;const list=[...$('panel').querySelectorAll('button:not([disabled]),input,a[href]')].filter(x=>x.getClientRects().length);if(list.length&&e.shiftKey&&(document.activeElement===list[0]||document.activeElement===$('panel'))){e.preventDefault();list.at(-1).focus()}else if(list.length&&!e.shiftKey&&document.activeElement===list.at(-1)){e.preventDefault();list[0].focus()}});
 window.addEventListener('storage',e=>{if(demo||e.key!==E.KEY||current||ended)return;try{s=stored()||s;drawHome();if(dialogMode==='due'){close(false);maybeDue()}}catch{}});
-document.addEventListener('visibilitychange',()=>{document.body.dataset.quiet=String(document.hidden||!$('ritual').hidden);if(document.hidden)return;if(ended&&E.due(s,now()))openReturn();else if(!ended&&!current&&!dialogMode){drawHome(false);maybeDue()}});
-window.addEventListener('pageshow',ev=>{if(ev.persisted&&!demo){if(ended&&E.due(s,now()))openReturn();else if(!current&&!ended&&!dialogMode)maybeDue()}});
+document.addEventListener('visibilitychange',()=>{document.body.dataset.quiet=String(document.hidden||!$('ritual').hidden);if(document.hidden)return;if(ended&&(E.due(s,now())||now()>=blackUntil))openReturn();else if(!ended&&!current&&!dialogMode){drawHome(false);maybeDue()}});
+window.addEventListener('pageshow',ev=>{if(ev.persisted&&!demo){if(ended&&(E.due(s,now())||now()>=blackUntil))openReturn();else if(!current&&!ended&&!dialogMode)maybeDue()}});
 const pending=demo?null:s.records.find(r=>r.state==='pending'&&now()-r.at>=0&&now()-r.at<r.duration);
 drawHome();
-if(!demo){s.visits++;s.lastVisit=now();persist();if(pending)animate(pending);else{maybeDue();if(!dialogMode&&!s.bed)timeSetup(true)}}
+if(!demo){s.visits++;s.lastVisit=now();persist();const recent=s.records.find(r=>r.state==='pending'&&now()>=r.at+r.duration&&now()-r.at<120000);
+ if(pending)animate(pending);else if(recent&&!E.due(s,now())){ended=true;lockRitual(true);lights(recent,true)}else{maybeDue();if(!dialogMode&&!s.bed)timeSetup(true)}}
 })();
 </script>
 </body></html>
