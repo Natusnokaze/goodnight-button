@@ -200,7 +200,7 @@ function lights(r,back=false){
  after(5700,()=>$('ritual').classList.add('black'));
  after(7000,()=>say('好了，接下来的事交给我吧。'));
  after(9200,()=>nightline.className='');
- after(10100,()=>say('现在，把手机翻过去。'));
+ after(10100,()=>say('现在，关掉手机，安心睡吧'));
  after(13000,()=>nightline.className='');
 }
 $('ritual').addEventListener('click',()=>{if(ended&&$('ritual').classList.contains('black'))openReturn()});
@@ -289,7 +289,7 @@ function finish(r){
  area.append(div('seal',E.ranks[r.tier]+'级祝福 · 暂由睡神保管'));
  r.bits.forEach(bit=>{const item=div('rewardline','', 'div'), a=E.attrs[bit.a];const name=div('',a[2][bit.k],'span');name.style.color=a[1];item.append(name,div('','+'+bit.score+(a[2][bit.k]==='自律属性'?'':'%'),'b'));area.append(item)});
  if(r.boon!==null){const [a,b]=BOONS[r.boon];const x=div('boon','', 'div');x.append(div('',a,'strong'),div('',b));area.append(x)}
- area.append(div('cost','我们的约定是放下手机，闭眼休息。'),div('tiny','温馨提醒：再刷一条，刚才的好运就当你拒收了哦。🙄'),div('tiny','回来确认守约后，祝福才会到账。虚拟奖励，仅供娱乐。'));
+ area.append(div('cost','我们的约定是放下手机，闭眼休息。'),div('tiny','温馨提醒：再刷一条，刚才的好运就当你拒收了哦。🙄'),div('tiny','回来确认守约后，祝福才会到账。'));
  lights(r);
 }
 function openReturn(){clearNight();ended=false;current='';cancelAnimationFrame(rAF);lockRitual(false);drawHome();maybeDue();if(!s.bed&&!dialogMode&&!demo)timeSetup(true)}
