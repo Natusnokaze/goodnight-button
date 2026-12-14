@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#0c101e"><meta name="color-scheme" content="dark"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="睡神">
 <meta name="description" content="用一场好觉，交换一点命运的偏爱。">
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="touch.png"><link rel="manifest" href="manifest.webmanifest">
-<meta name="sleep-god-version" content="5.1-starlit"><title>睡神</title><style>
+<meta name="sleep-god-version" content="5.2-grace"><title>睡神</title><style>
 *{box-sizing:border-box}[hidden]{display:none!important}
 :root{color-scheme:dark;--ink:#eee2ca;--low:#bfb3c8;--gold:#e0bd81;--dark:#0c101e;--serif:"Songti SC","Noto Serif CJK SC","STSong",serif;--sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans CJK SC",sans-serif}
 html,body{margin:0;min-height:100%;background:#0a0e18;color:var(--ink)}
@@ -131,6 +131,20 @@ body[data-quiet=true] .starfield-hits *{animation-play-state:paused}
 .starfield-coach{position:fixed;z-index:4;left:50%;bottom:max(15px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(92%,390px);padding:11px 13px 4px;background:#141524ef;border:1px solid #b7985f58;border-radius:15px;box-shadow:0 6px 25px #080910a4;text-align:center}
 .starfield-coach p{white-space:pre-line;font:15px/1.55 var(--serif);color:#f2dfbc;margin:0}
 .starfield-coach button{min-width:64px;min-height:44px}
+.v52-type,#bedLink{font-family:var(--sans);font-size:13px;font-weight:400;color:#c0b5cc}
+#retryRow{height:44px;display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+#retryRow .spark{width:14px;text-align:center;color:#e1bf86;font-size:15px;animation:v52-shine 6.5s ease-in-out infinite}
+#retryRow.done .spark{animation:none;color:#c6ae89}
+@keyframes v52-shine{0%,100%{opacity:.82;text-shadow:0 0 3px #d7ae6977}50%{opacity:1;text-shadow:0 0 8px #d7ae6990}}
+#retryApply{display:grid;place-items:center;min-width:48px;height:44px;background:none;border:0;padding:0 2px}
+#retryApply span{display:block;min-width:44px;padding:4px 8px;border-radius:99px;background:linear-gradient(100deg,#ccb07b,#e9d2a0);color:#322632;font:600 12px var(--sans);box-shadow:0 0 10px #d3aa6555}
+#retryApply:disabled span{background:#6b5c4b;color:#cdc0ad;box-shadow:none}
+#retryScene{position:fixed;inset:0;z-index:8;background:#080a14c9;display:grid;place-items:center;padding:24px;text-align:center;animation:v52-dim 4.3s ease both}
+#retryWords{margin:0;color:#f1d7a5;font:600 clamp(19px,5.7vw,27px)/1.6 var(--serif);text-shadow:0 2px 12px #1b1122;animation:v52-words 4.3s ease both}
+@keyframes v52-dim{0%,100%{background:#080a1400}14%,86%{background:#080a14c9}}
+@keyframes v52-words{0%,14%,86%,100%{opacity:0}22%,80%{opacity:1}}
+@media(prefers-reduced-motion:reduce){#retryRow .spark,#retryScene,#retryWords{animation:none}}
+body[data-quiet="true"] #retryRow .spark{animation-play-state:paused}
 </style>
 </head>
 <body>
@@ -159,6 +173,7 @@ body[data-quiet=true] .starfield-hits *{animation-play-state:paused}
 <section class="rootInfo"><div class="stats"><strong id="stage">命运之种</strong><i></i><span>已遵守约定 <b id="total">0</b> 次</span></div>
 <p id="quip" class="quip" aria-live="polite"></p>
 <button id="sign" class="gold"><span aria-hidden="true">◇</span> 履行我们的约定 <span aria-hidden="true">◇</span></button>
+<div id="retryRow" hidden><span class="spark" id="retrySpark" aria-hidden="true">✦</span><span class="v52-type" id="retryCaption"></span><button id="retryApply" type="button"><span></span></button></div>
 <button id="bedLink" class="bed quiet">与睡神的约定　<strong id="bedLabel">23:30</strong> <span aria-hidden="true">✎</span></button>
 <nav class="low" aria-label="其他操作"><button id="nap" class="quiet">午睡 / 临时约定</button><i>·</i><button id="settings" class="quiet">设置</button></nav>
 <button id="discover" class="quiet" hidden>✧ 先体验一次，不占正式次数</button><p id="modelNote" class="notice" hidden>成长预览 · 原有进度不受影响</p><p id="storageNote" class="notice" hidden>这次没有写入存档。可先体验，或从设置导出仍可读取的记录。</p>
@@ -179,6 +194,7 @@ body[data-quiet=true] .starfield-hits *{animation-play-state:paused}
 <div id="reward" hidden aria-live="polite"></div><div id="ritualControls" class="actions" hidden></div></section>
 </div>
 <input id="importer" type="file" accept=".json,application/json" hidden>
+<div id="retryScene" hidden><p id="retryWords" role="status" aria-live="polite"></p></div>
 <script>(function(root,factory){const e=factory();if(typeof module==='object'&&module.exports)module.exports=e;else root.Sleep=e})(globalThis,function(){
 'use strict';
 const MIN=60000,H=60*MIN, VERSION=2, KEY='sleep-god-v2.1', clock=/^(?:[01]\d|2[0-3]):[0-5]\d$/;
@@ -383,11 +399,17 @@ function tapMoonArt(){
 function drawHome(repaint=true){const ms=now(), data=demo?{n:preview,stats:[1,.78,.85,.62,.69,.55].map((w,i)=>Math.round(w*preview*(22+i*2)))}:E.totals(s);
  $('stage').textContent=T(E.stage(data.n));$('total').textContent=data.n;$('bedLabel').textContent=E.bedAt(s,ms)+(!demo&&s.temp?.key===E.cycle(ms)?T(' · 今晚'):'');
  $('quip').textContent=sessionBanter||banter(ms);$('modelNote').hidden=!demo;$('storageNote').hidden=available;
- const repeat=!demo&&!giftMode&&recentRec('night',ms), ran=repeat?numberOfNightRuns(repeat):!demo&&!giftMode&&s.undo?.night?.key===E.cycle(ms)?numberOfNightRuns(s.undo.night):0;
- $('sign').disabled=demo||giftMode||ran>=3;
- if(ran)$('sign').textContent=nightButtonCopy(ran);
+ const repeat=!demo&&!giftMode&&recentRec('night',ms), ran=repeat?numberOfNightRuns(repeat):0;
+ const ready=repeat&&retryReady(repeat), off=ran>=3;
+ $('sign').disabled=demo||giftMode||reapplication||Boolean(repeat&&!ready);
+ if(repeat&&!ready)$('sign').textContent=nightV51('今晚已赴约','Tonight’s promise is made');
  else $('sign').innerHTML=T('<span aria-hidden="true">◇</span> 履行我们的约定 <span aria-hidden="true">◇</span>');
- if(ran>=3)$('quip').textContent=nightV51('你成功熬走了一位神。','You managed to wear out a god.');
+ const row=$('retryRow'), apply=$('retryApply');
+ row.hidden=!repeat||Boolean(ready&&!reapplication);row.classList.toggle('done',off);
+ $('retrySpark').textContent=off?'☾':'✦';
+ $('retryCaption').textContent=off?nightV51('睡神已下班','Sleep God has clocked out'):nightV51('姿势不对，申请重睡','Wrong pose? Ask for a do-over.');
+ apply.firstElementChild.textContent=nightV51('申请','Ask');
+ apply.disabled=off||reapplication;apply.setAttribute('aria-label',nightV51('申请重睡','Request a do-over'));
  $('nap').disabled=demo||giftMode;$('bedLink').disabled=demo||giftMode;
  $('discover').hidden=demo||giftMode||active();$('today').hidden=demo||giftMode;
  $('moon').hidden=!enablePrivate||demo||giftMode;$('box').hidden=demo||giftMode||!boxVisible();$('fruit').hidden=demo||giftMode||!s.extras?.luck?.length;
@@ -482,7 +504,7 @@ function openNap(){
  modal(T('午睡 / 临时约定'),T(choose('nap',false)),'nap');$('actions').append(btn(T('履行我们的约定'),()=>start('nap'),'gold'),btn(T('返回'),()=>close(),'quiet cancel'));
 }
 const dueSnoozed=new Set();
-function maybeDue(){if(demo||giftMode||ended||current||dialogMode||!$('ritual').hidden)return;
+function maybeDue(){if(demo||giftMode||ended||current||dialogMode||reapplication||!$('ritual').hidden)return;
  const ms=now(),r=s.records.filter(x=>x.state==='pending'&&x.readyAt<=ms&&!dueSnoozed.has(x.id)).sort((a,b)=>a.at-b.at)[0];if(!r)return;
  modal(T('上次赴约后，你放下手机了吗？'),r.type==='nap'?T('这份是午睡 / 临时约定。'):T('这份是夜间约定。'),'due');
  const actual=document.createElement('input');actual.type='time';
@@ -499,29 +521,46 @@ function maybeDue(){if(demo||giftMode||ended||current||dialogMode||!$('ritual').
 const nightV51=(cn,en)=>lang==='en'?en:cn;
 function numberOfNightRuns(r){return r.nightRuns??1}
 function nightPlayback(r){return r.nightPlaybackAt??r.at}
-function nightButtonCopy(ran){
- return ran===1?nightV51('这次真的睡了','I mean it this time'):
- ran===2?nightV51('这次真的真的睡了','I really, truly mean it'):
- nightV51('睡神已下班','Sleep God has clocked out');
-}
-function replayWhisper(r){
- if(r.type!=='night')return '';
- const n=numberOfNightRuns(r);
- return n===2?nightV51('我就知道你还会回来。🙄','I knew you’d be back. 🙄'):
- n===3?nightV51('凡人，本神的耐心也是有限的。','Mortal, even a god runs out of patience.'):'';
+const retryLines=[
+ [['凡人，我再给你一次机会。','Mortal, I’ll give you another chance.'],['好吧，就当刚才什么都没发生。','All right. Let’s pretend that never happened.'],['看来你还没找到正确的入梦姿势。','It seems you haven’t found the right pose for dreaming.'],['今夜的月亮，愿意再等你一会儿。','Tonight’s moon can wait a little longer.'],['谁让我是个心软的神呢。','What can I say? I’m a softhearted god.'],['好吧，这一次，我假装没看见。','All right. This time, I’ll look the other way.'],['允许你重新向我许下承诺。','You may make your promise to me again.']],
+ [['凡人，这是今晚最后一次了。','Mortal, this is your last chance tonight.'],['我的神力，也是有限的。','Even my divine powers have limits.'],['你知道吗？神也是要睡觉的。','You know, gods need sleep too.'],['好吧，最后一次迁就你。','All right, I’ll indulge you one last time.'],['再不睡，月亮都要笑话我了。','If you stay up any longer, the moon will laugh at me.'],['我已经为你破例两次了。','I’ve made two exceptions for you now.'],['这一次，真的要说晚安了。','This time, it really is good night.']]
+];
+let reapplication=false;
+function retryReady(r){return numberOfNightRuns(r)<3&&r.retryApprovedRun===numberOfNightRuns(r)}
+async function requestRetry(){
+ if(demo||giftMode||current||ended||dialogMode||inStart||reapplication)return;
+ const shown=recentRec('night',now());if(!shown||retryReady(shown))return;
+ const seen=numberOfNightRuns(shown);if(seen>=3)return;
+ reapplication=true;$('retryApply').disabled=true;
+ try{
+  const ok=await tx(()=>{
+   const r=recentRec('night',now());
+   if(!r||r.id!==shown.id||numberOfNightRuns(r)!==seen||retryReady(r)||now()-nightPlayback(r)<chantDuration(r))return null;
+   r.retryApprovedRun=seen;return true;
+  });
+  if(!ok)return;
+  stopExplore(false);
+  const scene=$('retryScene'),words=$('retryWords');
+  const pool=retryLines[seen-1];
+  $('screen').inert=true;$('screen').setAttribute('aria-hidden','true');
+  scene.hidden=false;words.textContent=nightV51(...pool[Math.floor(Math.random()*pool.length)]);
+  await new Promise(ok=>setTimeout(ok,4300));
+  scene.hidden=true;words.textContent='';
+  if(!dialogMode&&!current&&!ended){$('screen').inert=false;$('screen').removeAttribute('aria-hidden')}
+ }finally{reapplication=false;drawHome(false);if(!$('sign').disabled&&$('veil').hidden)$('sign').focus({preventScroll:true})}
 }
 let inStart=false;let ritualMode='formal';let ritualRecord=null;
 async function startNight(){
- if(demo||giftMode||current||ended||inStart)return;
+ if(demo||giftMode||current||ended||inStart||reapplication)return;
  const shown=recentRec('night',now());
  if(!shown){if(!active())intro();else if(!s.bed)timeSetup(true,()=>formalPrompt('night'));else await start('night');return}
- const seen=numberOfNightRuns(shown);if(seen>=3)return;
+ const seen=numberOfNightRuns(shown);if(!retryReady(shown))return;
  inStart=true;
  try{
   const run=await tx(()=>{
    const ms=now(),r=recentRec('night',ms);
-   if(!r||r.id!==shown.id||numberOfNightRuns(r)!==seen||ms-nightPlayback(r)<chantDuration(r))return null;
-   r.nightRuns=seen+1;r.nightPlaybackAt=ms;return r;
+   if(!r||r.id!==shown.id||numberOfNightRuns(r)!==seen||!retryReady(r))return null;
+   r.nightRuns=seen+1;r.nightPlaybackAt=ms;delete r.retryApprovedRun;return r;
   });
   if(!run){close(false);drawHome();maybeDue();return}
   close(false);drawHome(false);animate({...run,at:nightPlayback(run)},'repeat');
@@ -540,9 +579,6 @@ function animate(r,mode='formal'){
  ritualMode=mode;ritualRecord=r;clearNight();const controls=$('ritualControls');controls.replaceChildren();controls.hidden=mode!=='try';if(mode==='try')controls.append(btn(T('跳过施法'),()=>{cancelAnimationFrame(rAF);finish(r)}),btn(T('退出体验'),exitTrial,'quiet cancel'));
  current=r.id;$('ritualTitle').textContent=T('所有的好运正向你涌来，');$('ritual').classList.remove('dim');$('loadView').hidden=false;$('reward').hidden=true;lockRitual(true);$('ritualTitle').setAttribute('tabindex','-1');$('ritualTitle').focus({preventScroll:true});const bar=$('fill').parentNode;
  const title=$('ritualTitle');
- let whisper=$('v51-replay-whisper');
- if(!whisper){whisper=div('tiny','');whisper.id='v51-replay-whisper';$('incantation').after(whisper)}
- whisper.textContent=mode==='try'?'':replayWhisper(r);whisper.hidden=!whisper.textContent;
  title.classList.add('chant');
  $('incantation').textContent=T('约定已生效，睡神正在施法');
  const lines=[T('所有的好运正向你涌来，'),T('一切的发生皆有利于你。'),T('安心入睡吧，'),T('醒来时，愿命运格外偏爱你。')];
@@ -587,6 +623,7 @@ function check(v){
    E.validate({...v,records:[r],honesty:0});}
  }
  for(const r of [...v.records,...Object.values(v.undo||{})]){
+  if(r.retryApprovedRun!==undefined&&(r.type!=='night'||!retryReady(r)))throw Error(nightV51('重睡申请记录损坏','Invalid do-over approval'));
   if(r.nightRuns!==undefined&&(r.type!=='night'||!Number.isInteger(r.nightRuns)||r.nightRuns<1||r.nightRuns>3)||r.nightPlaybackAt!==undefined&&(r.type!=='night'||!Number.isSafeInteger(r.nightPlaybackAt)||r.nightPlaybackAt<r.at||r.nightPlaybackAt>9e15))throw Error(nightV51('仪式次数记录损坏','Invalid night ceremony count'));
   if(r.chantMs!==undefined&&r.chantMs!==Math.round(12000+(r.duration-5000)*6/5)||r.off!==undefined&&!clock5.test(r.off)||r.baseline!==undefined&&!clock5.test(r.baseline)||r.settleDay!==undefined&&!day5.test(r.settleDay)||r.retried!==undefined&&typeof r.retried!=='boolean')throw Error(T('约定补充资料损坏'));
  }
@@ -615,7 +652,7 @@ function newOrRestored(type,ms){
  if(old&&old.key===E.cycle(ms)&&E.eligible(s,type,ms)){
   const bed=type==='night'?E.bedAt(s,ms):null,target=bed?E.clockDate(ms,bed):null;
   const original={...old,at:ms,readyAt:ms+(type==='night'?4*E.H:45*E.MIN),bed,target,factor:bed?E.multiplier((ms-target)/E.MIN):1,retried:true};
-  if(type==='night'){original.nightRuns=numberOfNightRuns(old)+1;original.nightPlaybackAt=ms;if(s.extras?.baseline)original.baseline=s.extras.baseline}
+  if(type==='night'){delete original.retryApprovedRun;original.nightRuns=numberOfNightRuns(old)+1;original.nightPlaybackAt=ms;if(s.extras?.baseline)original.baseline=s.extras.baseline}
   s.records.push(original);delete s.undo[type];return original;
  }
  const r=E.sign(s,type,ms,Math.random,BOONS.length);
@@ -904,6 +941,7 @@ function editor(kind,entry=null){
 }
 
 $('sign').addEventListener('click',()=>startNight().catch(()=>announce(T('刚才没有保存成功，请在设置中检查备份。'))));
+$('retryApply').addEventListener('click',()=>requestRetry().catch(()=>announce(T('刚才没有保存成功，请重试。'))));
 $('nap').addEventListener('click',openNap);$('bedLink').addEventListener('click',()=>timeSetup(!s.bed));$('settings').addEventListener('click',settings);
 $('discover').addEventListener('click',intro);$('tree').addEventListener('click',treeMenu);$('today').addEventListener('click',openLuckyStar);$('moon').addEventListener('click',tapMoonArt);$('box').addEventListener('click',moonBox);$('fruit').addEventListener('click',()=>collection('luck'));
 document.addEventListener('keydown',e=>{if($('veil').hidden)return;if(e.key==='Escape'&&!['due','gift'].includes(dialogMode)){close();return}if(e.key!=='Tab')return;const list=[...$('panel').querySelectorAll('button:not([disabled]),input,a[href]')].filter(x=>x.getClientRects().length);if(list.length&&e.shiftKey&&(document.activeElement===list[0]||document.activeElement===$('panel'))){e.preventDefault();list.at(-1).focus()}else if(list.length&&!e.shiftKey&&document.activeElement===list.at(-1)){e.preventDefault();list[0].focus()}});
@@ -917,7 +955,7 @@ const pending=demo||giftMode?null:[...s.records].reverse().find(r=>(r.state==='p
 drawHome();
 if(giftMode)giftLanding();
 else if(!demo){
- const recent=s.records.find(r=>r.state==='pending'&&now()>=resumeAt(r)+chantDuration(r)&&now()-resumeAt(r)<120000&&(r.type!=='night'||numberOfNightRuns(r)<3));
+ const recent=s.records.find(r=>r.state==='pending'&&!(r.type==='night'&&retryReady(r))&&now()>=resumeAt(r)+chantDuration(r)&&now()-resumeAt(r)<120000&&(r.type!=='night'||numberOfNightRuns(r)<3));
  if(pending){const replay=pending.type==='night'&&numberOfNightRuns(pending)>1;animate({...pending,at:resumeAt(pending)},replay?'repeat':'formal')}else if(recent&&!E.due(s,now())){ended=true;lockRitual(true);lights({...recent,at:resumeAt(recent)},true)}else {maybeDue();if(!dialogMode&&q.hello==='1')intro();else if(!dialogMode)setTimeout(()=>maybeShowGuide(false),1050)}
  function nextSleepCycle(){
   const n=new Date(now()),noon=new Date(n);noon.setHours(12,0,0,0);if(noon<=n)noon.setDate(noon.getDate()+1);
