@@ -78,12 +78,20 @@ textarea.v5text{min-height:132px;resize:vertical}
 .v5link{display:inline-grid;place-items:center;text-decoration:none;width:100%;min-height:46px;margin:4px 0}
 .fruitHit{position:absolute;right:29%;bottom:17%;z-index:3;min-width:44px;min-height:44px;color:#efc97c;font-size:17px;text-shadow:0 0 12px #fff69e9f}
 
+/* V5 home: navigation uses one column; the original moon artwork is unchanged. */
+.skyStack{position:absolute;left:22px;top:0;display:flex;flex-direction:column;align-items:stretch;gap:3px;z-index:3}
+.skyStack .treeTag,.skyStack .skyTag,.skyStack .boxHit{position:static;min-height:44px;display:flex;align-items:center;justify-content:flex-start;gap:5px;min-width:0;padding:0 10px;border:1px solid #ad92693d;border-radius:30px;background:#101324df;color:#e6c994;font:12px/1.25 var(--serif);letter-spacing:.04em;text-shadow:none;white-space:nowrap}
+.skyStack .boxHit svg{flex:none;margin-left:-2px}
+.moonHit{display:flex;align-items:flex-end;justify-content:center;right:max(6px,calc(11% - 34px));top:max(35px,calc(50% - min(38vw,198px) - 9px));width:68px;height:57px;padding:0 0 2px;background:transparent;border:0;text-shadow:0 1px 6px #000,0 0 10px #000;color:#f3d89f;font:12px/1.3 var(--serif)}
+.moonHit span{white-space:nowrap;padding:3px 4px;border-radius:7px;background:#0c1020e6}
+.moonHit:hover,.moonHit:focus-visible{border-radius:10px}
+@media(max-width:355px){.skyStack{left:10px}}
 </style>
 </head>
 <body>
 <main id="screen" class="screen">
 <header><span class="mark" aria-hidden="true"><i></i><i></i></span><h1>睡 神</h1><p>用一场好觉，交换一点命运的偏爱。</p></header>
-<section id="hero" class="hero" aria-label="命运之树"><div class="artBox"><div id="art" class="art"><div class="artBase"></div><div class="artCrown"></div><svg id="ornaments" aria-hidden="true" viewBox="0 0 724 724"></svg></div></div><button id="tree" class="treeTag quiet">命运之树</button><button id="today" class="skyTag quiet">✦ 今日祝福</button><button id="moon" class="moonHit quiet" aria-label="月亮邮局" hidden>☾</button><button id="box" class="boxHit quiet" aria-label="月光宝盒" hidden>✧</button><button id="fruit" class="fruitHit quiet" aria-label="好运果实" hidden>✦</button></section>
+<section id="hero" class="hero" aria-label="命运之树"><div class="artBox"><div id="art" class="art"><div class="artBase"></div><div class="artCrown"></div><svg id="ornaments" aria-hidden="true" viewBox="0 0 724 724"></svg></div></div><nav class="skyStack" aria-label="树与祝福"><button id="tree" class="treeTag quiet">命运之树</button><button id="today" class="skyTag quiet">✦ 今日祝福</button><button id="box" class="boxHit quiet" hidden><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5V8a3.5 3.5 0 0 1 3.5-3.5h11A3.5 3.5 0 0 1 21 8v2.5M3 10.5h18V18a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18v-7.5Z"/><rect x="10" y="9.5" width="4" height="4.5" rx=".7" fill="#1b1727"/><path d="M6 6.5v2m12-2v2M6 15.5v2m12-2v2"/></svg><span>月光宝盒</span></button></nav><button id="moon" class="moonHit quiet" hidden><span>月亮邮局</span></button><button id="fruit" class="fruitHit quiet" aria-label="好运果实" hidden>✦</button></section>
 <section class="rootInfo"><div class="stats"><strong id="stage">命运之种</strong><i></i><span>已遵守约定 <b id="total">0</b> 次</span></div>
 <p id="quip" class="quip" aria-live="polite"></p>
 <button id="sign" class="gold"><span aria-hidden="true">◇</span> 履行我们的约定 <span aria-hidden="true">◇</span></button>
