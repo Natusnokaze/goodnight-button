@@ -9,4 +9,8 @@
  <script>const params=new URLSearchParams(location.search), url=new URL('./',location.href), gift=params.get('gift');
  url.searchParams.set('lang','zh');
  if(gift&&params.getAll('gift').length===1&&/^1\.[a-z0-9-]+\.[0-4]$/.test(gift))url.searchParams.set('gift',gift);
+ const utm={friend:'friend_share',tree:'tree_share',poster:'growth_poster'}, content=params.get('utm_content');
+ if(Object.prototype.hasOwnProperty.call(utm,content)&&params.get('utm_source')===utm[content]&&params.get('utm_medium')==='referral'&&params.get('utm_campaign')==='sharing'&&['utm_source','utm_medium','utm_campaign','utm_content'].every(k=>params.getAll(k).length===1)){
+  url.searchParams.set('utm_source',utm[content]);url.searchParams.set('utm_medium','referral');url.searchParams.set('utm_campaign','sharing');url.searchParams.set('utm_content',content);
+ }
  location.replace(url.href);</script></html>

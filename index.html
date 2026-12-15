@@ -11,7 +11,10 @@
 <meta property="og:image" content="https://natusnokaze.github.io/goodnight-button/v54-social.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://natusnokaze.github.io/goodnight-button/v54-social.jpg">
 <script src="locales-v54.js"></script>
-<meta name="sleep-god-version" content="5.4-worldwide"><title>睡神</title><style>
+<script src="obs-protocol-v55.js" defer></script>
+<script src="observatory-config-v55.js" defer></script>
+<script src="observatory-v55.js" defer></script>
+<meta name="sleep-god-version" content="5.5-observatory"><title>睡神</title><style>
 *{box-sizing:border-box}[hidden]{display:none!important}
 :root{color-scheme:dark;--ink:#eee2ca;--low:#bfb3c8;--gold:#e0bd81;--dark:#0c101e;--serif:"Songti SC","Noto Serif CJK SC","STSong",serif;--sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans CJK SC",sans-serif}
 html,body{margin:0;min-height:100%;background:#0a0e18;color:var(--ink)}
@@ -347,7 +350,7 @@ function languageSettings(){
  const picked=validLocale(savedLocale)||'system';
  for(const [value,label,locale] of [['zh-CN','简体中文','zh-CN'],['en','English','en'],['system','跟随系统 / System Default',lang]]){
   const option=btn(label,()=>{
-   try{selectLanguage(value);languageSettings();document.querySelector('[data-locale="'+value+'"]').focus()}
+   try{const changed=Boolean(visitLocale)||picked!==value;selectLanguage(value);if(changed)uiObsEmit('language_change','settings');languageSettings();document.querySelector('[data-locale="'+value+'"]').focus()}
    catch{$('psub').textContent=T('这个浏览器无法保存语言偏好。')}
   });
   option.dataset.locale=value;option.lang=locale;option.setAttribute('aria-pressed',String(!visitLocale&&picked===value));show().append(option);
@@ -358,8 +361,10 @@ function localeUrl(params={}){
  const url=new URL(HOME);for(const [k,v] of Object.entries(params))url.searchParams.set(k,v);
  url.searchParams.set('lang',lang==='en'?'en':'zh');return url.href;
 }
-function socialUrl(params={}){
- const url=new URL(localeUrl(params));url.pathname+=lang==='en'?'share-en.html':'share-zh.html';return url.href;
+const selfShareTags={friend:'friend_share',tree:'tree_share',poster:'growth_poster'};
+function shareParams(channel){return channel?{utm_source:selfShareTags[channel],utm_medium:'referral',utm_campaign:'sharing',utm_content:channel}:{}}
+function socialUrl(params={},channel=''){
+ const url=new URL(localeUrl({...params,...shareParams(channel)}));url.pathname+=lang==='en'?'share-en.html':'share-zh.html';return url.href;
 }
 const localClockFormatter=new Intl.DateTimeFormat(navigator.languages?.length?navigator.languages:undefined,{hour:'numeric',minute:'2-digit',timeZone:'UTC'});
 const localDateFormatter=new Intl.DateTimeFormat(navigator.languages?.length?navigator.languages:undefined,{year:'numeric',month:'short',day:'numeric',timeZone:'UTC'});
@@ -469,7 +474,7 @@ function paintStarfield(n){
  }
 }
 function tapMoonArt(){
- const a=$('moon');if(a.classList.contains('sky-tap'))return;
+ const a=$('moon');if(a.classList.contains('sky-tap'))return;uiObsEmit('moon_click','home');
  if(matchMedia('(prefers-reduced-motion: reduce)').matches){moon();return;}
  a.classList.add('sky-tap');setTimeout(()=>{a.classList.remove('sky-tap');if(!dialogMode&&!current&&!ended)moon()},420);
 }
@@ -554,6 +559,32 @@ function remind(){
  $('actions').append(btn(T('返回设置'),settings))
 }
 
+function uiObsEmit(name,surface){
+ if(demo)return;
+ try{globalThis.SleepObservatory?.emit(name,{surface,language:lang==='en'?'en':'zh'})}catch{}
+}
+function privacySettings(){
+ const l=(zh,en)=>lang==='en'?en:zh, service=globalThis.SleepObservatory;
+ const state=service?.state()||{};
+ modal(l('隐私与改进统计','Privacy and improvement analytics'),l('可选，默认关闭。不影响任何功能。','Optional, off by default, and never required to use any feature.'),'privacy');
+ const pr=show();
+ pr.append(div('hint',l('开启后，Google Analytics 会用统计 Cookie 估算访客，并接收白名单功能事件及粗略设备、地区和来源。不会发送日记、昵称、填写的睡眠时间或其他私人内容。无痕模式、换设备或清除数据可能被计为新访客。','If enabled, Google Analytics uses an analytics cookie to estimate visitors, and receives allowed feature events, coarse device type and region, and referral categories. Diaries, nicknames, entered bedtimes, and other private content are not sent. Private browsing, switching devices, or clearing data can count as a new visitor.')));
+ if(!state.configured)pr.append(div('tiny',l('统计暂未连接。','Analytics is not connected.')));
+ if(state.excluded){
+  pr.append(div('tiny',l('此浏览器已排除在统计之外。','This browser is excluded from analytics.')));
+  if(service)act(btn(l('清除本机排除（不自动开启统计）','Clear this browser’s exclusion (keeps analytics off)'),()=>{service.resume();privacySettings()}));
+ }else if(state.privacySignal){
+  pr.append(div('tiny',l('此浏览器发出的隐私信号已阻止统计。','A browser privacy signal blocks analytics.')));
+  if(state.optedIn)act(btn(l('关闭统计','Turn analytics off'),()=>{service.disable();privacySettings()}));
+ }else if(state.optedIn){
+  pr.append(div('tiny',state.active?l('统计已开启。','Analytics is on.'):l('已同意统计，目前没有发送数据。','You opted in, but no data is currently being sent.')));
+  act(btn(l('关闭统计','Turn analytics off'),()=>{service.disable();privacySettings()}));
+ }else if(state.configured){
+  pr.append(div('tiny',l('统计已关闭。','Analytics is off.')));
+  act(btn(l('允许发送可选统计','Allow optional analytics'),()=>{service.enable();privacySettings()}));
+ }
+ act(btn(T('返回'),settings,'quiet cancel'));
+}
 function settings(){
  modal(T('设置'),T('树的进度只存在这台设备上。换手机前，记得带走你的备份。'),'settings');const section=$('settingsView');section.hidden=false;
  const {n,stats}=demo?{n:preview,stats:[1,.78,.85,.62,.69,.55].map((w,i)=>Math.round(w*preview*(22+i*2)))}:E.totals(s);
@@ -564,14 +595,28 @@ function settings(){
  if(demo){const ls=document.createElement('div');ls.className='previewLinks';for(const day of [0,1,3,7,14,30,60,100,180,365]){const aa=document.createElement('a');aa.href=localeUrl({preview:1,tree:day});aa.textContent=day;ls.append(aa)}ls.style.flexWrap='wrap';section.append(ls);const exit=document.createElement('a');exit.href=localeUrl();exit.textContent=T('退出预览');exit.style.color='#e0c48c';section.append(exit)}
  const recoverDue=!demo&&s.records.find(r=>r.type==='night'&&r.state==='pending'&&r.readyAt<=now()&&dueSnoozed.has(r.id));if(recoverDue)section.prepend(btn(nightV51('确认上次守约','Confirm last promise'),()=>{dueSnoozed.delete(recoverDue.id);close(false);maybeDue()}));
  const undoNight=!demo&&recentRec('night',now());if(canUndo(undoNight))section.prepend(btn(T('刚才只是误操作'),()=>undoDialog(undoNight)));
- if(!demo)section.prepend(btn('🌐 语言 / Language',languageSettings),btn(T('认识睡神'),intro),btn(T('重新体验睡眠仪式'),startTrial),btn(skyText('探索我的世界','Explore my world'),exploreMenu),btn(T('预览命运之树的成长'),()=>treePreview()),btn(T('使用规则'),rules),btn(T('分享睡神'),shareSite),btn(T('意见反馈'),feedback),btn(T('关于睡神'),about),btn(T('我的守约记录'),report),btn(T('让睡神来找我'),remind),btn(T('月光宝盒'),moonBox),...(enablePrivate?[btn(T('我的月光身份'),identity),btn(T('月亮邮局'),moon),btn(T('以前通常几点放下手机'),baselineDialog)]:[]));if(!demo)$('actions').append(btn(T('导出我的树'),download),btn(T('从备份恢复'),()=>$('importer').click()));$('actions').append(btn(T('返回'),()=>close(),'quiet cancel'));
+ if(!demo)section.prepend(btn(lang==='en'?'Privacy and analytics':'隐私与改进统计',privacySettings),btn('🌐 语言 / Language',languageSettings),btn(T('认识睡神'),intro),btn(T('重新体验睡眠仪式'),startTrial),btn(skyText('探索我的世界','Explore my world'),exploreMenu),btn(T('预览命运之树的成长'),()=>treePreview()),btn(T('使用规则'),rules),btn(T('分享睡神'),shareSite),btn(T('意见反馈'),feedback),btn(T('关于睡神'),about),btn(T('我的守约记录'),report),btn(T('让睡神来找我'),remind),btn(T('月光宝盒'),moonBox),...(enablePrivate?[btn(T('我的月光身份'),identity),btn(T('月亮邮局'),moon),btn(T('以前通常几点放下手机'),baselineDialog)]:[]));if(!demo)$('actions').append(btn(T('导出我的树'),download),btn(T('从备份恢复'),()=>$('importer').click()));$('actions').append(btn(T('返回'),()=>close(),'quiet cancel'));
+}
+let obIntroSeen=false;
+function obBusiness(name,fields={},localOnlyKey){
+ try{
+  if(!globalThis.SleepObservatory&&name==='checkin_view'){
+   addEventListener('sleep-observatory-ready-v55',()=>{if(dialogMode==='due'&&!document.hidden)globalThis.SleepObservatory?.emit(name,fields,localOnlyKey)},{once:true});return false
+  }
+  return globalThis.SleepObservatory?.emit(name,fields,localOnlyKey)===true
+ }catch{return false}
+}
+function obVisible(name,fields={},localOnlyKey){return !document.hidden&&obBusiness(name,fields,localOnlyKey)}
+function obRitual(r,mode=ritualMode){
+ const attempt=mode==='try'||r.type==='nap'?1:numberOfNightRuns(r);
+ return {kind:mode==='try'?'trial':r.type==='nap'?'nap':attempt>1?'retry':'night',attempt};
 }
 function timeSetup(first=false,after=null){
  const time=E.bedAt(s,now());const line=first?T('诚实一点，这里只有你和神。'):T(choose(context(now()),false));
  modal(T('今晚几点睡，明天的你才不会恨你？'),line,first?'first':'edit');const section=$('settingsView');section.hidden=false;
  const input=document.createElement('input');input.id='bedInput';input.type='time';input.value=time;input.required=true;input.setAttribute('aria-label',T('约定入睡时间'));section.append(input);
  const accept=scope=>async()=>{if(!input.reportValidity()||!input.value)return;
- const c=await tx(()=>(rememberCopy(),E.setBed(s,input.value,scope,now())));if(c===null)return;close(false);
+ const c=await tx(()=>(rememberCopy(),E.setBed(s,input.value,scope,now())));if(c===null)return;obBusiness('bedtime_set',{},first?'initial-bedtime':undefined);if(first&&obIntroSeen)obBusiness('onboarding_complete',{},'intro');close(false);
  if(!first)sessionBanter=T(choose(c,false));drawHome();if(after)after();else maybeDue()};
  if(first)$('actions').append(btn(T('就这么说定了'),accept('permanent'),'gold'),btn(T('午睡 / 临时约定'),()=>openNap()),btn(T('返回'),()=>close(),'quiet cancel'));
  else $('actions').append(btn(T('仅限今晚'),accept('once'),'gold'),btn(T('以后都按这个时间'),accept('permanent')),btn(T('算了，还是原来的好'),()=>close(),'quiet cancel'));
@@ -588,11 +633,16 @@ function maybeDue(){if(demo||giftMode||ended||current||dialogMode||reapplication
  const actual=document.createElement('input');actual.type='time';
  if(r.type==='night'){const label=div('actual',T('实际停止刷手机的时间（选填）'),'label');label.append(actual);$('actions').before(label)}
  const settle=yes=>async()=>{const res=await tx(()=>{const entry=E.resolve(s,r.id,yes,now());if(entry&&actual.value)entry.off=actual.value;if(entry){entry.settleDay=E.localKey(new Date(entry.resolvedAt));rememberCopy()}return entry});close(false);
- if(!res){drawHome();return}sessionBanter=yes?T('祝福到账。你的树又长了一点。'):T('没关系，至少你没有骗我。诚实 +1');drawHome();
+ if(!res){drawHome();return}
+ if(res.type==='night')obBusiness(yes?'promise_kept':'promise_broken',{kind:'night'},res.id);
+ else if(yes)obBusiness('nap_complete',{kind:'nap'},res.id);
+ if(yes){const n=E.totals(s).n;obBusiness('tree_growth',{kind:res.type},res.id);if([7,30,100,365].includes(n))obBusiness('milestone_'+n,{},String(n))}
+ sessionBanter=yes?T('祝福到账。你的树又长了一点。'):T('没关系，至少你没有骗我。诚实 +1');drawHome();
  if(yes){const st=E.streak(s,now());if(res.type==='night'&&(st===7||st===30)){sessionBanter=T('祝福到账。')+T(choose(st===30?'streak30':'streak7',false));drawHome(false)}$('screen').classList.remove('growing');void $('hero').offsetWidth;$('screen').classList.add('growing');setTimeout(()=>$('screen').classList.remove('growing'),2500)}
  if(E.due(s,now()))setTimeout(maybeDue,yes?2300:1050);else if(res.type==='night')setTimeout(()=>maybeShowGuide(true),yes?1650:980);
  };
  $('actions').append(btn(T('当然，我是个守信的人'),settle(true),'gold'),btn(T('对不起，我又刷了一会儿'),settle(false)));
+ obVisible('checkin_view',{kind:r.type},r.id);
  if(canUndo(r))$('actions').append(btn(T('刚才只是误操作'),()=>undoDialog(r),'quiet cancel'));
  if(r.type==='night'&&numberOfNightRuns(r)>=3)$('actions').append(btn(nightV51('暂不确认','Confirm later'),()=>{dueSnoozed.add(r.id);close();drawHome(false);maybeDue()},'quiet cancel'));
 }
@@ -614,6 +664,7 @@ async function requestRetry(){
    r.retryApprovedRun=seen;return true;
   });
   if(!ok)return;
+  obBusiness(seen===1?'retry_first':'retry_second',{kind:'retry',attempt:seen+1},shown.id+':'+(seen+1));
   stopExplore(false);
   const scene=$('retryScene'),words=$('retryWords');
   const pool=retryLines[seen-1];
@@ -638,6 +689,7 @@ async function startNight(){
    r.nightRuns=seen+1;r.nightPlaybackAt=ms;delete r.retryApprovedRun;return r;
   });
   if(!run){close(false);drawHome();maybeDue();return}
+  obBusiness('retry_start',obRitual(run,'repeat'),run.id+':'+numberOfNightRuns(run));
   close(false);drawHome(false);animate({...run,at:nightPlayback(run)},'repeat');
  }finally{inStart=false}
 }
@@ -647,11 +699,12 @@ async function start(type){
  inStart=true;
  try{const r=await tx(()=>{const ms=now();if(recentRec(type,ms))return null;const v=newOrRestored(type,ms);if(v)rememberCopy();return v});
  if(!r){close(false);drawHome();maybeDue();return}
+ const info=obRitual(r,'formal');obBusiness(type==='nap'?'nap_start':info.attempt>1?'retry_start':'promise_start',info,r.id+':'+info.attempt);
  close(false);drawHome(false);animate(r,'formal');
  }finally{inStart=false}
 }
 function animate(r,mode='formal'){
- ritualMode=mode;ritualRecord=r;clearNight();const controls=$('ritualControls');controls.replaceChildren();controls.hidden=mode!=='try';if(mode==='try')controls.append(btn(T('跳过施法'),()=>{cancelAnimationFrame(rAF);finish(r)}),btn(T('退出体验'),exitTrial,'quiet cancel'));
+ ritualMode=mode;ritualRecord=r;clearNight();const controls=$('ritualControls');controls.replaceChildren();controls.hidden=mode!=='try';if(mode==='try')controls.append(btn(T('跳过施法'),()=>{cancelAnimationFrame(rAF);finish(r,true)}),btn(T('退出体验'),exitTrial,'quiet cancel'));
  current=r.id;$('ritualTitle').textContent=T('所有的好运正向你涌来，');$('ritual').classList.remove('dim');$('loadView').hidden=false;$('reward').hidden=true;lockRitual(true);$('ritualTitle').setAttribute('tabindex','-1');$('ritualTitle').focus({preventScroll:true});const bar=$('fill').parentNode;
  const title=$('ritualTitle');
  title.classList.add('chant');
@@ -670,12 +723,15 @@ function animate(r,mode='formal'){
  cancelAnimationFrame(rAF);tick();
 }
 function div(cls,txt,tag='p'){const x=document.createElement(tag);x.className=cls;x.textContent=txt;return x}
-function finish(r){
+function finish(r,skipped=false){
  const title=$('ritualTitle');title.removeAttribute('aria-label');title.classList.remove('chant');title.removeAttribute('style');
  if(ritualMode!=='try'&&now()-r.at>=chantDuration(r)+12500+rewardExtra){openReturn();return}
 
  current='';ended=true;$('ritual').classList.add('rewarding');$('ritualTitle').textContent=T('祝福已降临');$('loadView').hidden=true;const area=$('reward');area.hidden=false;area.replaceChildren();
  fillBlessing(area,r,ritualMode==='try'?T('初遇的礼物'):T('暂由睡神保管'));
+ const info=obRitual(r),localOnlyKey=r.id+':'+info.attempt;
+ if(!skipped){obBusiness('ritual_complete',info,localOnlyKey);if(info.kind==='retry'&&info.attempt===3)obBusiness('sleepgod_offline',info,localOnlyKey)}
+ obVisible('blessing_view',info,localOnlyKey);
  const controls=$('ritualControls');controls.replaceChildren();
  if(ritualMode==='try'){area.append(div('hint',T('刚才只是本神的小小演示。真正的好运，等你准备好休息的时候再来领取吧。')),div('hint',T('不过，在你离开之前，我想让你看看未来。')));controls.hidden=false;controls.append(btn(T('看看未来的树'),()=>goFutureAfterTrial(),'gold'),btn(T('退出体验'),exitTrial,'quiet cancel'));scheduleFuture();return}
  area.append(div('cost',T('我们的约定是放下手机，闭眼休息。')),div('tiny',T('温馨提醒：再刷一条，刚才的好运就当你拒收了哦。🙄')),div('tiny',T('回来确认守约后，祝福才会到账。')));
@@ -752,6 +808,7 @@ function repeatDialog(r){
 }
 function intro(){
  modal(T('初次见面，凡人。'),'','intro');
+ if(!active()&&!demo&&!giftMode&&!document.hidden){obIntroSeen=obVisible('onboarding_view',{},'intro')||obIntroSeen}
  show().append(div('v5letter',T('我是睡神。\n我想和你做一个简单的约定。\n你负责放下手机，安心睡觉。\n我负责给明天的你，安排一点好运。\n每一次遵守约定，都会让你的命运之树长大一点。\n你愿意试试吗？')));
  act(btn(T('先体验一次'),startTrial,'gold'),btn(T('我准备睡觉了'),()=>s.bed?formalPrompt('night'):timeSetup(true,()=>formalPrompt('night'))),btn(T('我先随便看看'),()=>close(),'quiet cancel'));
 }
@@ -764,6 +821,8 @@ function startTrial(){
  if(ended||current||demo||giftMode)return;
  const mock=E.fresh(61794);
  const r=E.sign(mock,'nap',now(),Math.random,BOONS.length);
+ if(dialogMode==='intro'&&obIntroSeen)obBusiness('onboarding_complete',{},'intro');
+ obBusiness('trial_start',{kind:'trial',attempt:1},r.id+':1');
  close(false);animate(r,'try');
 }
 function exitTrial(){clearTimeout(trialJob);openReturn()}
@@ -809,6 +868,7 @@ function treePreview(tour=false){
  if(tour&&!reduced){let i=1;const step=()=>{if(dialogMode!=='treePreview'||seq!==previewSeq||document.hidden)return;paint(sample[i++]);if(i<sample.length)setTimeout(step,290)};setTimeout(step,340)}
 }
 function treeMenu(){
+ if(!demo&&!giftMode)uiObsEmit('tree_view','tree');
  const {n,stats}=demo?{n:preview,stats:fakeStats(preview)}:E.totals(s);
  modal(T('◆ 命运之树'),T(E.stage(n))+T(' · 累计 ')+n+T(' 次守约，不必连续。'),'tree');const sec=show();
  const list=div('branchRows','','ul');
@@ -820,7 +880,7 @@ function treeMenu(){
 }
 function about(){
  modal(T('关于睡神'),T('属性和祝福是游戏表达，不能预测现实运气、健康或财富。'),'about');
- show().append(div('hint',T('不用立刻睡着。放下娱乐性的内容，闭眼休息就好。临时接电话、照顾家人不算失败。')),div('tiny',T('本站不接入全站统计，不采集日记、睡眠时间、设备标识或分享参数，不测量真实锁屏。体验、礼物和正式记录彼此独立。')));
+ show().append(div('hint',T('不用立刻睡着。放下娱乐性的内容，闭眼休息就好。临时接电话、照顾家人不算失败。')),div('tiny',(lang==='en'?'Optional improvement analytics is managed in Settings. Diaries, nicknames, and sleep times are never included. The site does not detect real screen locking.':'可选的改进统计可在设置里管理，绝不会发送日记、昵称或睡眠时间。本站也不检测真实锁屏。')));
  act(btn(T('关闭'),()=>close(),'quiet cancel'));
 }
 function rules(){
@@ -833,24 +893,24 @@ function feedback(){
  copyBlock(show(),template,T('复制反馈模板'));act(btn(T('关闭'),()=>close(),'quiet cancel'));
 }
 const copyRows=new WeakMap();
-function copyBlock(parent,value,label){
+function copyBlock(parent,value,label,surface=''){
  let rows=copyRows.get(parent);if(!rows){rows=new Map();copyRows.set(parent,rows)}
  if(rows.has(value))return rows.get(value);
  const v=div('v5text','','textarea');v.readOnly=true;v.value=value;v.setAttribute('aria-label',label+T('的内容'));
  const status=div('tiny','');status.setAttribute('aria-live','polite');status.dataset.copyStatus='';
  const b=btn(label,async()=>{
-  try{await navigator.clipboard.writeText(value);if(parent.isConnected)status.textContent=T('已复制')}
+  try{await navigator.clipboard.writeText(value);if(surface)uiObsEmit('share_link_copy',surface);if(parent.isConnected)status.textContent=T('已复制')}
   catch{if(!parent.isConnected)return;v.focus();v.select();v.setSelectionRange(0,v.value.length);status.textContent=T('请长按复制选中的文字')}
  });
  parent.append(v,b,status);rows.set(value,v);return v;
 }
 function shareSite(){
- const title=T('如果你爱的人总是熬夜，把我送给他。');
- modal(T('分享睡神'),title,'share');const sec=show();copyBlock(sec,title+'\n'+socialUrl(),T('复制分享文字和链接'));
- if(navigator.share)act(btn(T('确认分享'),()=>systemShare({title:lang==='en'?'SleepGod Online':T('睡神'),text:title,url:socialUrl()}),'gold'));
+ const title=T('如果你爱的人总是熬夜，把我送给他。');uiObsEmit('share_open','site');const url=socialUrl({},'friend');
+ modal(T('分享睡神'),title,'share');const sec=show();copyBlock(sec,title+'\n'+url,T('复制分享文字和链接'),'site');
+ if(navigator.share)act(btn(T('确认分享'),()=>systemShare({title:lang==='en'?'SleepGod Online':T('睡神'),text:title,url},'site'),'gold'));
  act(btn(T('返回'),settings,'quiet cancel'));
 }
-async function systemShare(data){const screen=$('settingsView');try{await navigator.share(data)}catch(e){if(e.name!=='AbortError'&&screen.isConnected)$('psub').textContent=T('这次没能打开系统分享。你仍可以复制链接，或长按保存上面的图片。')}}
+async function systemShare(data,surface=''){const screen=$('settingsView');try{await navigator.share(data);if(surface)uiObsEmit('share_native',surface)}catch(e){if(e.name!=='AbortError'&&screen.isConnected)$('psub').textContent=T('这次没能打开系统分享。你仍可以复制链接，或长按保存上面的图片。')}}
 function pickGift(r){return r.boon!==null?'b'+r.boon:'a'+r.bits[0].a+'-'+r.bits[0].k}
 function giftCopy(kind){
  if(/^b(?:[0-9]|[1-4][0-9]|5[0-3])$/.test(kind))return BOONS[+kind.slice(1)]||null;
@@ -888,6 +948,7 @@ function maybeShowGuide(afterConfirm){
  if(afterConfirm||h>=6&&h<20)startExplore();
 }
 function openLuckyStar(){
+ if(!demo&&!giftMode)uiObsEmit('lucky_star_click','home');
  if(demo||giftMode)return;
  if(hintSeen(starHintKey)){today();return}
  markHint(starHintKey);
@@ -915,13 +976,13 @@ function giftLanding(){
  act(jump(T('我也想认识睡神'),localeUrl({hello:1})),jump(T('回到我的树'),localeUrl()));
 }
 async function blessingShare(r){
- const code=pickGift(r),g=giftCopy(code), url=socialUrl({gift:'1.'+code+'.'+r.tier});
+ const code=pickGift(r),g=giftCopy(code), url=socialUrl({gift:'1.'+code+'.'+r.tier},'friend');uiObsEmit('share_open','gift');
  modal(T('把好运分给一个人'),T('你的好运还有一些富余。有没有一个人，是你希望他也能得到好运的？'),'share');const sec=show();
  const card=div('v5reward','','div');card.append(div('seal','✦ '+T(g[0])),div('hint',T(g[1])));sec.append(card);
  const note=document.createElement('input');note.className='v5text';note.placeholder=T('写一句话（只放进图片，选填）');note.maxLength=80;note.setAttribute('aria-label',T('图片留言'));sec.append(note);
- copyBlock(sec,url,T('复制送好运链接'));
- act(btn(T('生成祝福图片'),async()=>{const canvas=baseCanvas();canvas.word(T('睡 神'),130,73);canvas.word(T('一份寄给你的好运'),315,65);canvas.word('✦',490,110);canvas.word(T(g[0]),650,68);canvas.wrap(T(g[1]),810,50,75);if(note.value.trim())canvas.wrap(note.value.trim(),1280,39,65);canvas.word(T('用一场好觉，交换一点命运的偏爱。'),1570,36);canvas.word(localeUrl(),1680,38);await attachPoster(sec,canvas.c,T('睡神-祝福.png'),url)},'gold'),btn(T('返回今日祝福'),today,'quiet cancel'));
- if(navigator.share)act(btn(T('确认分享链接'),()=>systemShare({title:T('一份寄给你的好运'),url})));
+ copyBlock(sec,url,T('复制送好运链接'),'gift');
+ act(btn(T('生成祝福图片'),async()=>{const canvas=baseCanvas();canvas.word(T('睡 神'),130,73);canvas.word(T('一份寄给你的好运'),315,65);canvas.word('✦',490,110);canvas.word(T(g[0]),650,68);canvas.wrap(T(g[1]),810,50,75);if(note.value.trim())canvas.wrap(note.value.trim(),1280,39,65);canvas.word(T('用一场好觉，交换一点命运的偏爱。'),1570,36);canvas.word(localeUrl(),1680,38);await attachPoster(sec,canvas.c,T('睡神-祝福.png'),url,'','gift')},'gold'),btn(T('返回今日祝福'),today,'quiet cancel'));
+ if(navigator.share)act(btn(T('确认分享链接'),()=>systemShare({title:T('一份寄给你的好运'),url},'gift')));
 }
 function baseCanvas(){
  const c=document.createElement('canvas');c.width=1080;c.height=1920;const x=c.getContext('2d');
@@ -934,10 +995,10 @@ function baseCanvas(){
 function loadImg(src){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src})}
 async function poster(isPreview,n){
  modal(isPreview?T('成长预览海报'):T('我的成长海报'),isPreview?T('这张图不是正式成绩。'):T('这棵树是你亲手养大的。'),'share');const sec=show();
- const shareUrl=socialUrl();
+ const shareUrl=socialUrl({},isPreview?'':'tree');if(!isPreview)uiObsEmit('share_open','poster');
  const shareText=lang==='en'&&!isPreview?T('我已遵守约定 {n} 次。\n看看我种出了什么。\n也许，命运的偏爱，是我们自己种下的。\n🌙 睡神',{n,nights:n===1?'night':'nights'}):'';
- copyBlock(sec,shareUrl,T('复制链接'));
- if(shareText)copyBlock(sec,shareText+'\n'+shareUrl,T('复制海报文案和链接'));
+ copyBlock(sec,shareUrl,T('复制链接'),isPreview?'':'poster');
+ if(shareText)copyBlock(sec,shareText+'\n'+shareUrl,T('复制海报文案和链接'),'poster');
  act(btn(T('返回'),isPreview?()=>treePreview():treeMenu,'quiet cancel'));
  try{
  const imgSeed=artClone(n,isPreview?fakeStats(n):E.totals(s).stats);
@@ -949,27 +1010,29 @@ async function poster(isPreview,n){
  x.drawImage(im,off,0,side,im.height,80,431,920,920);
  const svg=imgSeed.querySelector('svg');svg.setAttribute('width','724');svg.setAttribute('height','724');
  const overlay=await loadImg('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg)));if(!sec.isConnected)return;x.drawImage(overlay,80,431,920,920);
- word(T(E.stage(n)),1450,58);word(T('用一场好觉，交换一点命运的偏爱。'),1580,40);word(localeUrl(),1710,39);
- if(dialogMode==='share'&&sec.isConnected)await attachPoster(sec,canvas.c,T('睡神-命运之树-')+n+'.png',shareUrl,shareText);
- if(!isPreview&&s.extras?.nick&&sec.isConnected)act(btn(T('将我的昵称加入海报'),async()=>{word(s.extras.nick,1790,40);await attachPoster(sec,canvas.c,T('睡神-命运之树-')+n+'.png',shareUrl,shareText)}));
+ word(T(E.stage(n)),1450,58);word(T('用一场好觉，交换一点命运的偏爱。'),1580,40);word(localeUrl(isPreview?{}:shareParams('poster')),1710,39);
+ if(dialogMode==='share'&&sec.isConnected){const rendered=await attachPoster(sec,canvas.c,T('睡神-命运之树-')+n+'.png',isPreview?shareUrl:socialUrl({},'poster'),shareText,isPreview?'':'poster');if(rendered&&!isPreview)uiObsEmit('poster_generate','poster')}
+ if(!isPreview&&s.extras?.nick&&sec.isConnected)act(btn(T('将我的昵称加入海报'),async()=>{word(s.extras.nick,1790,40);await attachPoster(sec,canvas.c,T('睡神-命运之树-')+n+'.png',socialUrl({},'poster'),shareText,'poster')}));
  }catch{if(sec.isConnected)$('psub').textContent=T('无法生成图片')}
 }
-async function attachPoster(sec,canvas,filename,url,text=''){
+async function attachPoster(sec,canvas,filename,url,text='',surface=''){
  const blob=await new Promise(ok=>canvas.toBlob(ok,'image/png'));if(!sec.isConnected)return;if(!blob)throw Error(T('无法生成图片'));
  const old=sec.querySelector('.v5poster');if(old)old.remove();
  if(posterURL)URL.revokeObjectURL(posterURL);posterURL=URL.createObjectURL(blob);
  const wrap=div('v5poster','','div'), img=document.createElement('img');img.className='v5share';img.src=posterURL;img.alt=T('睡神竖版分享海报，1080 × 1920');
- const save=jump(T('保存图片（iPhone 也可长按）'),posterURL);save.download=filename;wrap.append(img,save);
- if(typeof File==='function'&&navigator.canShare){const file=new File([blob],filename,{type:'image/png'});if(navigator.canShare({files:[file]}))wrap.append(btn(T('确认分享图片'),()=>systemShare({files:[file],url,...(text?{text}:{})})))}
- sec.prepend(wrap);
+ const save=jump(T('保存图片（iPhone 也可长按）'),posterURL);save.download=filename;if(surface==='poster')save.addEventListener('click',()=>uiObsEmit('poster_download','poster'));wrap.append(img,save);
+ if(typeof File==='function'&&navigator.canShare){const file=new File([blob],filename,{type:'image/png'});if(navigator.canShare({files:[file]}))wrap.append(btn(T('确认分享图片'),()=>systemShare({files:[file],url,...(text?{text}:{})},surface)))}
+ sec.prepend(wrap);return true;
 }
 function boxVisible(){const x=s.extras;return Boolean(x?.notes?.length||x?.luck?.length||x?.draft?.body||x?.faves?.length)}
 function moon(){
+ if(!demo&&!giftMode)uiObsEmit('moon_post_open','home');
  modal(T('月亮邮局'),T('今天，有什么值得被月亮记住的事情吗？'),'moon');
  act(btn(T('写给自己'),()=>editor('self'),'gold'),btn(T('写给未来的我'),()=>editor('future')),btn(T('月光宝盒'),moonBox));
  show().append(div('v5reward',T('寄往远方 · 即将开放'),'p'),div('tiny',T('目前只留给自己。不联机、不匹配、不收信。')));act(btn(T('返回'),()=>close(),'quiet cancel'));
 }
 function moonBox(){
+ if(!demo&&!giftMode)uiObsEmit('moon_chest_open','home');
  modal(T('月光宝盒'),T('这里收藏着那些曾经的你。'),'box');
  if(enablePrivate)act(btn(T('写给自己'),()=>collection('self')),btn(T('写给未来的我'),()=>collection('future')),btn(T('那年今日'),()=>collection('memory')),btn(T('今天，我遇见了好运'),()=>editor('luck')),btn(T('回看好运果实'),()=>collection('luck')));
  act(btn(T('珍藏的祝福'),()=>collection('faves')),btn(T('关闭'),()=>close(),'quiet cancel'));
@@ -1015,14 +1078,14 @@ function editor(kind,entry=null){
  act(btn(T('保存'),async()=>{clearTimeout(timer);if(!body.value.trim()){status.textContent=T('先写一点内容吧。');return}if(kind==='future'&&(!when.value||!when.reportValidity())){status.textContent=T('给未来的我选一个日期。');return}
   const d=draft();await tx(()=>{const field=kind==='luck'?'luck':'notes',list=xtra()[field]||(xtra()[field]=[]);
    const data={id:entry?.id||now().toString(36)+'-'+seed().toString(36),title:d.title,body:d.body,when:d.when,at:entry?.at||now()};const i=list.findIndex(x=>x.id===data.id);if(i<0)list.push(data);else list[i]=data;if(!entry&&xtra().draft?.kind===kind)xtra().draft=null;return true});
-  drawHome(false);moonBox()
+  if(kind!=='luck')uiObsEmit('journal_save','home');drawHome(false);moonBox()
  },'gold'),btn(T('返回宝盒'),async()=>{clearTimeout(timer);if(!entry&&(title.value||body.value))await saveDraft();if(!status.textContent.includes(T('未能保存')))moonBox()},'quiet cancel'));
 }
 
 $('sign').addEventListener('click',()=>startNight().catch(()=>announce(T('刚才没有保存成功，请在设置中检查备份。'))));
 $('retryApply').addEventListener('click',()=>requestRetry().catch(()=>announce(T('刚才没有保存成功，请重试。'))));
 $('nap').addEventListener('click',openNap);$('bedLink').addEventListener('click',()=>timeSetup(!s.bed));$('settings').addEventListener('click',settings);
-$('quickLanguage').addEventListener('click',()=>{try{selectLanguage(lang==='en'?'zh-CN':'en')}catch{announce(T('这个浏览器无法保存语言偏好。'))}});
+$('quickLanguage').addEventListener('click',()=>{try{selectLanguage(lang==='en'?'zh-CN':'en');uiObsEmit('language_change','home')}catch{announce(T('这个浏览器无法保存语言偏好。'))}});
 $('discover').addEventListener('click',intro);$('tree').addEventListener('click',treeMenu);$('today').addEventListener('click',openLuckyStar);$('moon').addEventListener('click',tapMoonArt);$('box').addEventListener('click',moonBox);$('fruit').addEventListener('click',()=>collection('luck'));
 document.addEventListener('keydown',e=>{if($('veil').hidden)return;if(e.key==='Escape'&&!['due','gift'].includes(dialogMode)){close();return}if(e.key!=='Tab')return;const list=[...$('panel').querySelectorAll('button:not([disabled]),input,a[href]')].filter(x=>x.getClientRects().length);if(list.length&&e.shiftKey&&(document.activeElement===list[0]||document.activeElement===$('panel'))){e.preventDefault();list.at(-1).focus()}else if(list.length&&!e.shiftKey&&document.activeElement===list.at(-1)){e.preventDefault();list[0].focus()}});
 window.addEventListener('storage',e=>{if(demo||giftMode||e.key!==E.KEY||current||ended)return;try{s=stored()||s;drawHome();if(dialogMode==='due'){close(false);maybeDue()}}catch{}});
