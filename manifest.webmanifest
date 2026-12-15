@@ -1,1 +1,29 @@
-{"name": "睡神", "short_name": "睡神", "id": "./", "scope": "./", "start_url": "./", "display": "standalone", "background_color": "#0c101e", "theme_color": "#0c101e", "icons": [{"src": "icon-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}]}
+{
+  "name": "睡神",
+  "short_name": "睡神",
+  "id": "./",
+  "scope": "./",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0c101e",
+  "theme_color": "#0c101e",
+  "icons": [
+    {
+      "src": "v54-app-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "v54-app-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "v54-app-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "lang": "zh-CN"
+}
