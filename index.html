@@ -14,6 +14,9 @@
 <script src="obs-protocol-v55.js" defer></script>
 <script src="observatory-config-v55.js" defer></script>
 <script src="observatory-v55.js" defer></script>
+<link rel="stylesheet" href="observatory-v551.css">
+<script src="visits-config-v551.js" defer></script>
+<script src="visits-v551.js" defer></script>
 <meta name="sleep-god-version" content="5.5-observatory"><title>睡神</title><style>
 *{box-sizing:border-box}[hidden]{display:none!important}
 :root{color-scheme:dark;--ink:#eee2ca;--low:#bfb3c8;--gold:#e0bd81;--dark:#0c101e;--serif:"Songti SC","Noto Serif CJK SC","STSong",serif;--sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans CJK SC",sans-serif}
@@ -563,6 +566,25 @@ function uiObsEmit(name,surface){
  if(demo)return;
  try{globalThis.SleepObservatory?.emit(name,{surface,language:lang==='en'?'en':'zh'})}catch{}
 }
+function publicObservatory(){
+ const l=(zh,en)=>lang==='en'?en:zh;
+ modal(l('观星台','Observatory'),l('每一颗星，都是一次来自人间的相遇。','Every star is a little hello from somewhere in the world.'),'visitCounts');
+ const row=div('visit-counts','','div');row.setAttribute('aria-live','polite');
+ const values=[l('今日来访','Visits Today'),l('累计来访','Total Visits')].map(label=>{
+  const col=div('','','div'),value=div('visit-number visit-status',l('读取中…','Loading…'));
+  col.append(div('visit-label',label),value);row.append(col);return value;
+ });
+ const encounter=div('visit-encounter',l('正在数星星…','Counting the stars…'));
+ show().append(encounter,row);
+ act(btn(T('返回'),settings,'quiet cancel'));
+ Promise.resolve().then(()=>globalThis.SleepVisits.counts()).then(data=>{
+  if(!row.isConnected)return;
+  const format=new Intl.NumberFormat(lang==='en'?'en':'zh-CN');
+  const total=format.format(data.total);
+  encounter.textContent=l('这是睡神与人间的第 '+total+' 次相遇。','This is Sleep God’s encounter number '+total+' with the human world.');
+  values.forEach((node,i)=>{node.classList.remove('visit-status');node.textContent=format.format(i?data.total:data.today)});
+ }).catch(()=>{if(row.isConnected){encounter.textContent='';values.forEach(node=>{node.textContent=l('暂不可用','Unavailable')})}});
+}
 function privacySettings(){
  const l=(zh,en)=>lang==='en'?en:zh, service=globalThis.SleepObservatory;
  const state=service?.state()||{};
@@ -583,7 +605,7 @@ function privacySettings(){
   pr.append(div('tiny',l('统计已关闭。','Analytics is off.')));
   act(btn(l('允许发送可选统计','Allow optional analytics'),()=>{service.enable();privacySettings()}));
  }
- act(btn(T('返回'),settings,'quiet cancel'));
+ act(btn(T('返回'),about,'quiet cancel'));
 }
 function settings(){
  modal(T('设置'),T('树的进度只存在这台设备上。换手机前，记得带走你的备份。'),'settings');const section=$('settingsView');section.hidden=false;
@@ -595,7 +617,7 @@ function settings(){
  if(demo){const ls=document.createElement('div');ls.className='previewLinks';for(const day of [0,1,3,7,14,30,60,100,180,365]){const aa=document.createElement('a');aa.href=localeUrl({preview:1,tree:day});aa.textContent=day;ls.append(aa)}ls.style.flexWrap='wrap';section.append(ls);const exit=document.createElement('a');exit.href=localeUrl();exit.textContent=T('退出预览');exit.style.color='#e0c48c';section.append(exit)}
  const recoverDue=!demo&&s.records.find(r=>r.type==='night'&&r.state==='pending'&&r.readyAt<=now()&&dueSnoozed.has(r.id));if(recoverDue)section.prepend(btn(nightV51('确认上次守约','Confirm last promise'),()=>{dueSnoozed.delete(recoverDue.id);close(false);maybeDue()}));
  const undoNight=!demo&&recentRec('night',now());if(canUndo(undoNight))section.prepend(btn(T('刚才只是误操作'),()=>undoDialog(undoNight)));
- if(!demo)section.prepend(btn(lang==='en'?'Privacy and analytics':'隐私与改进统计',privacySettings),btn('🌐 语言 / Language',languageSettings),btn(T('认识睡神'),intro),btn(T('重新体验睡眠仪式'),startTrial),btn(skyText('探索我的世界','Explore my world'),exploreMenu),btn(T('预览命运之树的成长'),()=>treePreview()),btn(T('使用规则'),rules),btn(T('分享睡神'),shareSite),btn(T('意见反馈'),feedback),btn(T('关于睡神'),about),btn(T('我的守约记录'),report),btn(T('让睡神来找我'),remind),btn(T('月光宝盒'),moonBox),...(enablePrivate?[btn(T('我的月光身份'),identity),btn(T('月亮邮局'),moon),btn(T('以前通常几点放下手机'),baselineDialog)]:[]));if(!demo)$('actions').append(btn(T('导出我的树'),download),btn(T('从备份恢复'),()=>$('importer').click()));$('actions').append(btn(T('返回'),()=>close(),'quiet cancel'));
+ if(!demo)section.prepend(btn(lang==='en'?'✦ Observatory':'✦ 观星台',publicObservatory),btn('🌐 语言 / Language',languageSettings),btn(T('认识睡神'),intro),btn(T('重新体验睡眠仪式'),startTrial),btn(skyText('探索我的世界','Explore my world'),exploreMenu),btn(T('预览命运之树的成长'),()=>treePreview()),btn(T('使用规则'),rules),btn(T('分享睡神'),shareSite),btn(T('意见反馈'),feedback),btn(T('关于睡神'),about),btn(T('我的守约记录'),report),btn(T('让睡神来找我'),remind),btn(T('月光宝盒'),moonBox),...(enablePrivate?[btn(T('我的月光身份'),identity),btn(T('月亮邮局'),moon),btn(T('以前通常几点放下手机'),baselineDialog)]:[]));if(!demo)$('actions').append(btn(T('导出我的树'),download),btn(T('从备份恢复'),()=>$('importer').click()));$('actions').append(btn(T('返回'),()=>close(),'quiet cancel'));
 }
 let obIntroSeen=false;
 function obBusiness(name,fields={},localOnlyKey){
@@ -880,7 +902,16 @@ function treeMenu(){
 }
 function about(){
  modal(T('关于睡神'),T('属性和祝福是游戏表达，不能预测现实运气、健康或财富。'),'about');
- show().append(div('hint',T('不用立刻睡着。放下娱乐性的内容，闭眼休息就好。临时接电话、照顾家人不算失败。')),div('tiny',(lang==='en'?'Optional improvement analytics is managed in Settings. Diaries, nicknames, and sleep times are never included. The site does not detect real screen locking.':'可选的改进统计可在设置里管理，绝不会发送日记、昵称或睡眠时间。本站也不检测真实锁屏。')));
+ show().append(div('hint',T('不用立刻睡着。放下娱乐性的内容，闭眼休息就好。临时接电话、照顾家人不算失败。')),div('tiny',(lang==='en'?'Opening or refreshing the site adds one anonymous page view. Our Cloudflare counter stores only the date and aggregate totals, with no cookies or visitor IDs. You can turn this off below. GA4 is separate and off by default. Diaries, nicknames and sleep times are never sent. This site does not detect screen locking.':'打开或刷新网站记一次浏览，Cloudflare 计数器只保存日期和汇总次数，不使用 Cookie 或访客标识。你可在下方关闭。GA4 独立运行，默认关闭。不会发送日记、昵称或睡眠时间，也不检测真实锁屏。')));
+ const l=(zh,en)=>lang==='en'?en:zh;
+ const visits=globalThis.SleepVisits, vs=visits?.state();
+ if(vs?.excluded)show().append(div('tiny',l('此浏览器的隐私或测试设置已停用访问计数。','Browser privacy or test settings have disabled visit counting.')));
+ if(vs?.preference==='off')show().append(div('tiny',l('此浏览器没有发送基础访问计数。','This browser is not sending basic visit counts.')));
+ if(!demo&&!giftMode){
+  act(btn(l('隐私与改进统计（GA4）','Privacy and improvement analytics (GA4)'),privacySettings));
+  if(visits&&vs?.preference!=='off')act(btn(l('关闭基础访问计数','Turn off page-view counting'),()=>{visits.disable();about()}));
+  if(visits&&!vs?.excluded&&vs?.preference==='off')act(btn(l('恢复基础访问计数','Resume page-view counting'),()=>{visits.enable();about()}));
+ }
  act(btn(T('关闭'),()=>close(),'quiet cancel'));
 }
 function rules(){
