@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c101e"><meta name="color-scheme" content="dark"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="睡神">
-<meta name="description" content="用一场好觉，交换一点命运的偏爱。">
+<meta name="description" content="睡神online 是一个免费、无需下载的睡前网页。和睡神约定放下手机，收下一份祝福；醒来如实记录，让自己的命运之树慢慢长大。">
 <link rel="icon" href="v54-favicon.png" type="image/png"><link rel="apple-touch-icon" href="v54-touch.png"><link id="webManifest" rel="manifest" href="manifest.webmanifest">
 <link rel="canonical" href="https://natusnokaze.github.io/goodnight-button/">
 <meta property="og:type" content="website"><meta property="og:site_name" content="SleepGod Online">
-<meta property="og:title" content="SleepGod Online · 睡神"><meta property="og:description" content="用一场好觉，交换一点命运的偏爱。 / Trade a good night's sleep for a little favor from fate.">
+<meta property="og:url" content="https://natusnokaze.github.io/goodnight-button/"><meta property="og:locale" content="zh_CN"><meta property="og:locale:alternate" content="en_US">
+<meta property="og:title" content="睡神online｜给还舍不得放下手机的人"><meta property="og:description" content="睡神online 是一个免费、无需下载的睡前网页。和睡神约定放下手机，收下一份祝福；醒来如实记录，让自己的命运之树慢慢长大。">
 <meta property="og:image" content="https://natusnokaze.github.io/goodnight-button/v54-social.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
-<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://natusnokaze.github.io/goodnight-button/v54-social.jpg">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="睡神online｜给还舍不得放下手机的人"><meta name="twitter:description" content="睡神online 是一个免费、无需下载的睡前网页。和睡神约定放下手机，收下一份祝福；醒来如实记录，让自己的命运之树慢慢长大。"><meta name="twitter:image" content="https://natusnokaze.github.io/goodnight-button/v54-social.jpg">
 <script src="locales-v54.js"></script>
 <script src="obs-protocol-v55.js" defer></script>
 <script src="observatory-config-v55.js" defer></script>
@@ -17,7 +18,7 @@
 <link rel="stylesheet" href="observatory-v551.css">
 <script src="visits-config-v551.js" defer></script>
 <script src="visits-v551.js" defer></script>
-<meta name="sleep-god-version" content="5.5-observatory"><title>睡神</title><style>
+<meta name="sleep-god-version" content="5.5-observatory"><title>睡神online｜给还舍不得放下手机的人</title><style>
 *{box-sizing:border-box}[hidden]{display:none!important}
 :root{color-scheme:dark;--ink:#eee2ca;--low:#bfb3c8;--gold:#e0bd81;--dark:#0c101e;--serif:"Songti SC","Noto Serif CJK SC","STSong",serif;--sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans CJK SC",sans-serif}
 html,body{margin:0;min-height:100%;background:#0a0e18;color:var(--ink)}
@@ -319,7 +320,7 @@ const T=(key,vars)=>{const table=localeResources[lang];const value=Object.hasOwn
 const initialNodes=[];
 function applyLanguage(){
  document.documentElement.lang=lang;
- document.title=lang==='en'?'SleepGod Online':'睡神';
+ document.title=lang==='en'?'SleepGod Online | A bedtime ritual for putting your phone down':'睡神online｜给还舍不得放下手机的人';
  document.getElementById('webManifest').href=lang==='en'?'manifest-en.webmanifest':'manifest.webmanifest';
  for(const el of document.querySelectorAll('meta[name="description"],meta[name="apple-mobile-web-app-title"]')){
   if(!el.dataset.baseContent)el.dataset.baseContent=el.content;
@@ -912,6 +913,9 @@ function about(){
   if(visits&&vs?.preference!=='off')act(btn(l('关闭基础访问计数','Turn off page-view counting'),()=>{visits.disable();about()}));
   if(visits&&!vs?.excluded&&vs?.preference==='off')act(btn(l('恢复基础访问计数','Resume page-view counting'),()=>{visits.enable();about()}));
  }
+ const more=document.createElement('a');more.href=lang==='en'?'about-en.html':'about-zh.html';
+ more.className='hint';more.textContent=lang==='en'?'Read the project introduction':'阅读睡神项目介绍';
+ show().append(more);
  act(btn(T('关闭'),()=>close(),'quiet cancel'));
 }
 function rules(){
@@ -1139,4 +1143,8 @@ else if(!demo){
 }
 })();
 </script>
+<noscript><section lang="zh-CN" aria-label="关于睡神online" style="max-width:40rem;margin:1.5rem auto;padding:1rem">
+<h2>关于睡神online</h2><p>睡神online 是一个免费、无需下载的睡前网页。和睡神约定放下手机，收下一份祝福；醒来如实记录，让自己的命运之树慢慢长大。</p><p>睡前仪式需要 JavaScript；不用开启也可以阅读下方介绍。</p>
+<p><a href="about-zh.html">中文介绍</a> · <a href="about-en.html" lang="en">About SleepGod Online</a></p>
+</section></noscript>
 </body></html>
