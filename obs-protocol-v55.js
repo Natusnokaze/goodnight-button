@@ -10,7 +10,7 @@
  function campaign(q){
   const unique=k=>q.getAll(k).length===1?q.get(k):null;
   const src=unique('utm_source'),medium=unique('utm_medium'),camp=unique('utm_campaign'),content=unique('utm_content');
-  if(social.has(src)&&medium==='social'&&camp==='launch'&&['story90','story45','trailer15','profile','image','post'].includes(content))return [src,medium,camp,content];
+  if(social.has(src)&&medium==='social'&&camp==='launch'&&['story90','story45','trailer15','offline30','profile','image','post'].includes(content))return [src,medium,camp,content];
   if(Object.hasOwn(natural,src)&&medium==='referral'&&camp==='sharing'&&content===natural[src])return [src,medium,camp,content];return null;
  }
  function sanitize(name,input={}){
