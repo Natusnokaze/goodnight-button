@@ -17,7 +17,7 @@
 <script src="observatory-v55.js" defer></script>
 <link rel="stylesheet" href="observatory-v551.css">
 <script src="visits-config-v551.js" defer></script>
-<script src="visits-v551.js" defer></script>
+<script src="visits-v551.js?v=20261219-2" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://natusnokaze.github.io/goodnight-button/#website","url":"https://natusnokaze.github.io/goodnight-button/","name":"睡神online","alternateName":["SleepGod Online","Sleep God Online"],"inLanguage":["zh-CN","en"]},{"@type":"WebApplication","@id":"https://natusnokaze.github.io/goodnight-button/#app","url":"https://natusnokaze.github.io/goodnight-button/","name":"睡神online","alternateName":"SleepGod Online","description":"一个免费、无需下载的睡前仪式。与睡神约定放下手机，收下一份祝福，让命运之树慢慢长大。","inLanguage":["zh-CN","en"],"isAccessibleForFree":true}]}</script>
 <meta name="sleep-god-version" content="5.5-observatory"><title>睡神online｜给还舍不得放下手机的人</title><style>
 *{box-sizing:border-box}[hidden]{display:none!important}
@@ -585,7 +585,22 @@ function publicObservatory(){
   const total=format.format(data.total);
   encounter.textContent=l('这是睡神与人间的第 '+total+' 次相遇。','This is Sleep God’s encounter number '+total+' with the human world.');
   values.forEach((node,i)=>{node.classList.remove('visit-status');node.textContent=format.format(i?data.total:data.today)});
- }).catch(()=>{if(row.isConnected){encounter.textContent='';values.forEach(node=>{node.textContent=l('暂不可用','Unavailable')})}});
+ }).catch(()=>{
+  if(!row.isConnected)return;
+  const last=globalThis.SleepVisits?.lastKnown();
+  if(last){
+   const locale=lang==='en'?'en':'zh-CN';
+   const stamp=new Intl.DateTimeFormat(locale,{timeZone:'Asia/Shanghai',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(last.checkedAt);
+   const day=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).filter(p=>p.type!=='literal').reduce((a,p)=>(a[p.type]=p.value,a),{});
+   const today=last.date===day.year+'-'+day.month+'-'+day.day;
+   const fmt=new Intl.NumberFormat(locale);
+   encounter.textContent=l('暂未连上统计服务。上次更新：'+stamp+'（北京时间）','Statistics temporarily unavailable. Last updated: '+stamp+' (Beijing time).');
+   values[1].textContent=fmt.format(last.total);
+   values[0].textContent=today?fmt.format(last.today):l('暂不可用','Unavailable');
+  }else{
+   encounter.textContent='';values.forEach(node=>{node.textContent=l('暂不可用','Unavailable')});
+  }
+ });
 }
 function privacySettings(){
  const l=(zh,en)=>lang==='en'?en:zh, service=globalThis.SleepObservatory;

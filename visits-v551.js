@@ -14,32 +14,67 @@
     const preference=ls(PREF);
     return {preference,excluded:isExcluded()};
   };
-  // The configuration is a fixed HTTPS origin; no credentials or URL query belong here.
-  let endpoint='';
-  try{const u=new URL(globalThis.SleepVisitsConfig?.endpoint);if(u.protocol==='https:'&&!u.username&&!u.password&&u.pathname==='/'&&!u.search&&!u.hash)endpoint=u.origin}catch{}
-  async function request(path, method='GET'){
-    const controller=new AbortController(), timeout=setTimeout(()=>controller.abort(),4500);
+  // Read routes may race. A document writes to exactly one route.
+  const SNAP='sleep-visit-v2:public-last';
+  const urls={pages:'https://sleepgod-observatory.pages.dev',legacy:''};
+  try{const u=new URL(globalThis.SleepVisitsConfig?.endpoint);if(u.protocol==='https:'&&!u.username&&!u.password&&u.pathname==='/'&&!u.search&&!u.hash)urls.legacy=u.origin}catch{}
+  const dateOK=(v)=>/^\d{4}-\d{2}-\d{2}$/.test(v?.date)&&Number.isSafeInteger(v.today)&&Number.isSafeInteger(v.total)&&v.today>=0&&v.total>=v.today;
+  let publicLast=null, pending=null, attempted=false;
+  function remember(data){
+    publicLast={...data,checkedAt:Date.now()};
+    try{localStorage.setItem(SNAP,JSON.stringify(publicLast))}catch{}
+    return data;
+  }
+  function lastKnown(){
+    let x=publicLast;
+    if(!x)try{x=JSON.parse(ls(SNAP))}catch{}
+    return dateOK(x)&&Number.isSafeInteger(x.checkedAt)&&x.checkedAt>0&&x.checkedAt<=Date.now()?x:null;
+  }
+  async function request(route,path,method='GET',body,timeout=4200){
+    const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),timeout);
     try{
-      const r=await fetch(endpoint+path,{method,credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',redirect:'error',keepalive:method==='POST',signal:controller.signal});
-      if(r.status===204&&method==='POST')return null;
+      const r=await fetch(urls[route]+path,{method,body,credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',redirect:'error',keepalive:method==='POST',signal:controller.signal});
+      if(method==='POST'&&r.status===204)return null;
       if(!r.ok)throw Error('Unavailable');
       const x=await r.json();
-      if(!/^\d{4}-\d{2}-\d{2}$/.test(x?.date)||!Number.isSafeInteger(x.today)||!Number.isSafeInteger(x.total)||x.today<0||x.total<x.today)throw Error('Bad response');
+      if(!dateOK(x))throw Error('Bad response');
       return x;
-    }finally{clearTimeout(timeout)}
+    }finally{clearTimeout(timer)}
   }
-  let pending=null;
+  async function readEither(timeout=4200){
+    const routes=Object.keys(urls).filter(key=>urls[key]);
+    // Promise.any is supported in current Safari; keep compatibility with older iPhones.
+    return new Promise((resolve,reject)=>{
+      let left=routes.length;
+      if(!left)reject(Error('Unavailable'));
+      routes.forEach(route=>request(route,'/counts','GET',undefined,timeout)
+        .then(data=>resolve({route,data}),()=>{if(--left===0)reject(Error('Unavailable'))}));
+    });
+  }
   async function counts(){
-    if(!endpoint||preview)throw Error('Unavailable');
-    await pending;
-    return request('/counts');
+    if(preview)throw Error('Unavailable');
+    if(pending)await Promise.race([pending,new Promise(ok=>setTimeout(ok,700))]);
+    return remember((await readEither()).data);
   }
-  let attempted=false;
   function countVisit(){
-    if(!endpoint||preview||attempted||isExcluded()||ls(PREF)==='off'||document.visibilityState!=='visible'||document.prerendering)return;
+    if(preview||attempted||isExcluded()||ls(PREF)==='off'||document.visibilityState!=='visible'||document.prerendering)return;
     attempted=true;
-    // Once per loaded document, with no retry and no storage shared across reloads.
-    pending=request('/visit','POST').catch(()=>{});
+    pending=(async()=>{
+      // Choose using read-only requests before trying any write.
+      const {route}=await readEither();
+      if(isExcluded()||ls(PREF)==='off')return;
+      if(route==='legacy'){
+        const returned=await request(route,'/visit','POST');
+        if(returned)remember(returned);
+        return;
+      }
+      const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);
+      const receipt=String(Date.now())+'.'+Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+      try{await request(route,'/visit-v2','POST',receipt)}catch{
+        // Reuse the identical one-time receipt on the same backend; never retry via the legacy POST.
+        if(!isExcluded()&&ls(PREF)!=='off')await request(route,'/visit-v2','POST',receipt);
+      }
+    })().catch(()=>{});
   }
   function enable(){
     if(!isExcluded())save('on');
@@ -49,7 +84,7 @@
     save('off');
     return state();
   }
-  globalThis.SleepVisits=Object.freeze({counts,state,enable,disable});
+  globalThis.SleepVisits=Object.freeze({counts,lastKnown,state,enable,disable});
   document.addEventListener('visibilitychange',countVisit);
   document.addEventListener('prerenderingchange',countVisit);
   addEventListener('pageshow',countVisit);
