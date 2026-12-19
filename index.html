@@ -17,7 +17,7 @@
 <script src="observatory-v55.js" defer></script>
 <link rel="stylesheet" href="observatory-v551.css">
 <script src="visits-config-v551.js" defer></script>
-<script src="visits-v551.js?v=20261219-2" defer></script>
+<script src="visits-v551.js?v=20261220-1" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://natusnokaze.github.io/goodnight-button/#website","url":"https://natusnokaze.github.io/goodnight-button/","name":"睡神online","alternateName":["SleepGod Online","Sleep God Online"],"inLanguage":["zh-CN","en"]},{"@type":"WebApplication","@id":"https://natusnokaze.github.io/goodnight-button/#app","url":"https://natusnokaze.github.io/goodnight-button/","name":"睡神online","alternateName":"SleepGod Online","description":"一个免费、无需下载的睡前仪式。与睡神约定放下手机，收下一份祝福，让命运之树慢慢长大。","inLanguage":["zh-CN","en"],"isAccessibleForFree":true}]}</script>
 <meta name="sleep-god-version" content="5.5-observatory"><title>睡神online｜给还舍不得放下手机的人</title><style>
 *{box-sizing:border-box}[hidden]{display:none!important}
@@ -568,6 +568,25 @@ function uiObsEmit(name,surface){
  if(demo)return;
  try{globalThis.SleepObservatory?.emit(name,{surface,language:lang==='en'?'en':'zh'})}catch{}
 }
+function renderVisitDiagnostics(){
+ const box=document.querySelector('[data-visit-diagnostics][open] [data-visit-diagnostics-text]');
+ if(!box)return;
+ const l=(zh,en)=>lang==='en'?en:zh;
+ const service=globalThis.SleepVisits?.diagnostics?.();
+ if(!service){box.textContent=l('统计脚本未加载。','The counter script could not load.');return}
+ const time=service.last?new Intl.DateTimeFormat(lang==='en'?'en':'zh-CN',{timeZone:'Asia/Shanghai',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(service.last.checkedAt):l('暂无','None yet');
+ const reason=code=>{
+  if(/^http-[45]\d\d$/.test(code))return l('服务返回 HTTP ','Service returned HTTP ')+code.slice(5);
+  return ({timeout:l('请求超时','Request timed out'),offline:l('设备离线','Device offline'),network:l('连接失败，浏览器未提供更详细原因','Connection failed; the browser gave no further details'),response:l('未收到有效响应','No valid response'),unreachable:l('两个统计入口均未连通，未发起写入','Neither endpoint was reachable; no write was sent'),excluded:l('本机已关闭或排除匿名访问计数','This device is excluded or has opted out'),preview:l('预览或测试模式不计数','Preview or test mode does not count visits'),browser:l('浏览器无法生成重试凭证','The browser could not create a retry receipt')})[code]||'';
+ };
+ const label=key=>key==='pages'?l('新入口','New endpoint'):l('原入口','Original endpoint');
+ const status=x=>({ok:l('已连通','Connected'),pending:l('检测中','Checking'),failed:l('未连通','Unreachable')})[x.state]||l('未检测','Not checked');
+ const w=service.write;
+ const writeText=({ok:l('写入成功','Write confirmed'),pending:l('正在确认','Confirming'),unknown:l('未能确认，可能已写入','Unconfirmed; it may have been recorded'),failed:l('未写入','Not written'),skipped:l('未参与计数','Not counted')})[w.state]||l('尚未发起','Not started');
+ const list=Object.entries(service.connection).map(([key,x])=>label(key)+'：'+status(x)+(x.reason?'（'+reason(x.reason)+'）':''));
+ box.textContent=[...list,l('本次页面访问','This page visit')+'：'+writeText+(w.route?' · '+label(w.route):''),l('最近成功读取（北京时间）','Last successful read (Beijing time)')+'：'+time,...(w.reason?[l('写入说明','Write details')+'：'+reason(w.reason)]:[])].join('\n');
+}
+addEventListener('sleep-visits-diagnostics',renderVisitDiagnostics);
 function publicObservatory(){
  const l=(zh,en)=>lang==='en'?en:zh;
  modal(l('观星台','Observatory'),l('每一颗星，都是一次来自人间的相遇。','Every star is a little hello from somewhere in the world.'),'visitCounts');
@@ -577,7 +596,14 @@ function publicObservatory(){
   col.append(div('visit-label',label),value);row.append(col);return value;
  });
  const encounter=div('visit-encounter',l('正在数星星…','Counting the stars…'));
- show().append(encounter,row);
+ const diagnostics=document.createElement('details');diagnostics.setAttribute('data-visit-diagnostics','');
+ const summary=document.createElement('summary');summary.textContent=l('网络诊断','Network diagnostics');
+ summary.style.cssText='cursor:pointer;font-size:.85rem';
+ const detailsText=document.createElement('div');detailsText.setAttribute('data-visit-diagnostics-text','');detailsText.setAttribute('aria-live','polite');
+ detailsText.style.cssText='white-space:pre-line;overflow-wrap:anywhere;font-size:.78rem;line-height:1.65;margin-top:.35rem';
+ diagnostics.style.cssText='text-align:left;margin:.8rem auto 0;max-width:27rem';
+ diagnostics.append(summary,detailsText);diagnostics.addEventListener('toggle',renderVisitDiagnostics);
+ show().append(encounter,row,diagnostics);
  act(btn(T('返回'),settings,'quiet cancel'));
  Promise.resolve().then(()=>globalThis.SleepVisits.counts()).then(data=>{
   if(!row.isConnected)return;
