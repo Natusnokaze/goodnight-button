@@ -14,12 +14,12 @@
     const preference=ls(PREF);
     return {preference,excluded:isExcluded()};
   };
-  // Read routes may race. A document writes to exactly one route.
+  // Read routes may race. A document pins its write route before sending.
   const SNAP='sleep-visit-v2:public-last';
   const urls={pages:'https://sleepgod-observatory.pages.dev',legacy:''};
   try{const u=new URL(globalThis.SleepVisitsConfig?.endpoint);if(u.protocol==='https:'&&!u.username&&!u.password&&u.pathname==='/'&&!u.search&&!u.hash)urls.legacy=u.origin}catch{}
   const dateOK=(v)=>/^\d{4}-\d{2}-\d{2}$/.test(v?.date)&&Number.isSafeInteger(v.today)&&Number.isSafeInteger(v.total)&&v.today>=0&&v.total>=v.today;
-  let publicLast=null, pending=null, attempted=false;
+  let publicLast=null, pending=null;
   const connection={pages:{state:'idle'},legacy:{state:'idle'}};
   let write={state:'idle'};
   const tell=()=>dispatchEvent(new Event('sleep-visits-diagnostics'));
@@ -83,32 +83,75 @@
     if(pending)await Promise.race([pending,new Promise(ok=>setTimeout(ok,700))]);
     return (await readEither()).data;
   }
+  const MAX_ATTEMPTS=3, MAX_AGE=9*60*1000, RETRY_DELAY=8000;
+  const excluded=()=>isExcluded()||ls(PREF)==='off';
+  const visible=()=>document.visibilityState==='visible'&&!document.prerendering;
+  let attempts=0, retryTimer=null, startedAt=0, receipt=null, writeRoute='', uncertain=false, queued=false;
+  // Prefer the route with transactional receipts. Use the old route at most once,
+  // and only before any write has been sent to the new route.
+  async function chooseWriteRoute(){
+    const canRead=async route=>{
+      if(!urls[route])return false;
+      markRead(route,'pending');
+      try{remember(await request(route,'/counts'));markRead(route,'ok');return true}
+      catch(e){markRead(route,'failed',codeOf(e));return false}
+    };
+    const legacy=canRead('legacy');
+    if(await canRead('pages'))return 'pages';
+    return await legacy?'legacy':'';
+  }
+  function scheduleRetry(){
+    if(retryTimer!==null||attempts>=MAX_ATTEMPTS||!visible()||excluded()||
+       navigator.onLine===false||Date.now()-startedAt>=MAX_AGE||writeRoute==='legacy')return;
+    retryTimer=setTimeout(()=>{retryTimer=null;countVisit()},RETRY_DELAY);
+  }
   function countVisit(){
-    if(preview||attempted||isExcluded()||ls(PREF)==='off'||document.visibilityState!=='visible'||document.prerendering)return;
-    attempted=true;
-    setWrite('pending');
+    if(preview||excluded()||!visible()||write.state==='ok'||writeRoute==='legacy')return;
+    if(navigator.onLine===false){
+      if(!pending&&!uncertain)setWrite('failed',writeRoute,'offline');
+      return;
+    }
+    if(pending){queued=true;return}
+    if(attempts>=MAX_ATTEMPTS||startedAt&&Date.now()-startedAt>=MAX_AGE)return;
+    if(retryTimer!==null){clearTimeout(retryTimer);retryTimer=null}
+    if(!startedAt)startedAt=Date.now();
+    attempts++;
+    setWrite('pending',writeRoute);
     pending=(async()=>{
-      let route;
-      try{({route}=await readEither())}catch{setWrite('failed','','unreachable');return}
-      if(isExcluded()||ls(PREF)==='off'){setWrite('skipped','','excluded');return}
-      setWrite('pending',route);
-      if(route==='legacy'){
-        try{await request(route,'/visit','POST');setWrite('ok',route)}
-        catch(e){setWrite('unknown',route,codeOf(e))}
+      const route=writeRoute||await chooseWriteRoute();
+      if(excluded()){
+        setWrite(uncertain?'unknown':'skipped',writeRoute,'excluded');
         return;
       }
-      let receipt;
-      try{
-        const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);
-        receipt=String(Date.now())+'.'+Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
-      }catch{setWrite('failed',route,'browser');return}
-      try{await request(route,'/visit-v2','POST',receipt);setWrite('ok',route)}catch(e){
-        // A lost response does not tell us whether the server committed the request.
-        if(isExcluded()||ls(PREF)==='off'){setWrite('unknown',route,codeOf(e));return}
-        try{await request(route,'/visit-v2','POST',receipt);setWrite('ok',route)}
-        catch(retryError){setWrite('unknown',route,codeOf(retryError))}
+      if(!route){setWrite('failed','','unreachable');return}
+      if(!visible()||navigator.onLine===false||Date.now()-startedAt>=MAX_AGE){
+        setWrite(uncertain?'unknown':'failed',writeRoute,navigator.onLine===false?'offline':'');
+        return;
       }
-    })().catch(()=>setWrite('unknown','','network'));
+      if(!receipt&&route==='pages'){
+        try{
+          const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);
+          receipt=String(Date.now())+'.'+Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+        }catch{setWrite('failed',route,'browser');return}
+      }
+      writeRoute=route;
+      setWrite('pending',route);
+      try{
+        if(route==='pages')await request(route,'/visit-v2','POST',receipt);
+        else await request(route,'/visit','POST');
+        setWrite('ok',route);
+      }catch(e){
+        const reason=codeOf(e);
+        // These explicit rejections are pre-write on the confirmed Pages handler.
+        // A prior dropped response still makes the outcome unknown.
+        if(route==='legacy'||!['http-400','http-403','http-404','http-405'].includes(reason))uncertain=true;
+        setWrite(uncertain?'unknown':'failed',route,reason);
+      }
+    })().catch(()=>setWrite(writeRoute?'unknown':'failed',writeRoute,'network')).finally(()=>{
+      pending=null;
+      const retryRequested=queued;queued=false;
+      if((write.state==='failed'||write.state==='unknown')&&(attempts===1||retryRequested))scheduleRetry();
+    });
   }
   function enable(){
     if(!isExcluded())save('on');
@@ -122,5 +165,6 @@
   document.addEventListener('visibilitychange',countVisit);
   document.addEventListener('prerenderingchange',countVisit);
   addEventListener('pageshow',countVisit);
+  addEventListener('online',countVisit);
   setTimeout(countVisit,0);
 })();
