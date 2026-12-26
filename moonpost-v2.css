@@ -1,0 +1,35 @@
+/* Scoped to the new self-letter archive, leaving all other screens unchanged. */
+#panel.moonpost-panel{padding:19px 17px 16px;scrollbar-width:thin;overscroll-behavior:contain;overflow-anchor:none}
+#panel.moonpost-panel .sigil{margin-bottom:7px}
+#panel.moonpost-panel h2{margin-bottom:3px;color:#e9ca8e}
+#panel.moonpost-panel #psub{margin-bottom:10px;color:#bfb3c8}
+.mp-toolbar{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap;margin:0 0 13px;text-align:left}
+.mp-toolbar button,.mp-menu button,.mp-month,.mp-load{font:14px var(--sans);border:0;background:transparent;color:#e8d9c0;min-height:44px;padding:7px 10px;border-radius:8px}
+.mp-toolbar .mp-write{border:1px solid #b59a665d;background:#ae8e4d19;color:#f2d59e;font-weight:600}
+.mp-toolbar .mp-quiet{color:#c4b9cc}
+.mp-toolbar button:active,.mp-row-button:active,.mp-month:active,.mp-menu button:active{background:#ffffff0a}
+.mp-group{border-top:1px solid #a48b653f;text-align:left}
+.mp-month{width:100%;display:flex;align-items:center;justify-content:space-between;padding:10px 2px;gap:8px;color:#e6c58d;font-weight:600;font-size:15px}
+.mp-chevron{font-size:18px;font-weight:400;color:#ad9cb7}
+.mp-row{position:relative;border-top:1px solid #a48b6529;text-align:left;padding:0 0 9px}
+.mp-row-head{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.mp-stamp{color:#bdafca;font-size:13px;line-height:1.45;font-variant-numeric:tabular-nums}
+.mp-row-more{min-width:44px;min-height:40px;background:none;border:0;color:#d2bedc;font-size:19px;line-height:1;border-radius:7px;padding:5px;letter-spacing:.08em}
+.mp-row-button{display:block;width:100%;text-align:left;background:transparent;border:0;color:#eee0cb;padding:0 2px 2px;cursor:pointer;overflow-wrap:anywhere}
+.mp-title{font:600 17px/1.45 var(--serif);margin:0 0 3px;color:#f0ddb8;white-space:pre-wrap}
+.mp-body{font:16px/1.55 var(--serif);white-space:pre-wrap;margin:0;color:#eee0cb;overflow-wrap:anywhere}
+.mp-row-button[aria-expanded=false] .mp-body{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.mp-modified{font:12px/1.5 var(--sans);color:#a99ab4;margin:7px 0 2px}
+.mp-menu{border:1px solid #a48b6566;background:#252135;border-radius:10px;box-shadow:0 9px 25px #0006;display:grid;padding:3px;margin:0 0 7px;position:relative}
+.mp-menu button{text-align:left;padding-inline:12px}
+.mp-menu button+button{border-top:1px solid #ffffff10}
+.mp-menu .mp-danger{color:#e7aaaa}
+.mp-search{display:flex;gap:6px;align-items:center;margin-bottom:13px}
+.mp-search input{min-width:0;flex:1;font-size:16px!important;margin:0}
+.mp-search button{min-height:44px;border:0;background:transparent;color:#e1c695;white-space:nowrap;padding:6px}
+.mp-load{width:100%;color:#ceb98d}
+.mp-count{color:#bdafca;font-size:13px;text-align:left;margin:4px 0 9px}
+.mp-backup{text-align:left;font:15px/1.65 var(--sans);color:#e6d8c6}
+.mp-backup .minor{width:100%;margin:6px 0}
+.mp-review{white-space:pre-wrap;font:15px/1.7 var(--sans);color:#eee0cb;text-align:left;margin:12px 0}
+@media(max-width:360px){#panel.moonpost-panel{padding-inline:13px}.mp-toolbar{gap:2px}.mp-toolbar button{padding-inline:6px}}

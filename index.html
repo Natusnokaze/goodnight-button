@@ -12,6 +12,8 @@
 <meta property="og:image" content="https://natusnokaze.github.io/goodnight-button/v54-social.jpg"><meta property="og:image:alt" content="睡神online 品牌图：深蓝夜空中的金色月牙与幸运星"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="睡神online｜给还舍不得放下手机的人"><meta name="twitter:description" content="睡神online 是一个免费、无需下载的睡前网页。和睡神约定放下手机，收下一份祝福；醒来如实记录，让自己的命运之树慢慢长大。"><meta name="twitter:image" content="https://natusnokaze.github.io/goodnight-button/v54-social.jpg"><meta name="twitter:image:alt" content="睡神online 品牌图：深蓝夜空中的金色月牙与幸运星">
 <script src="locales-v54.js"></script>
+<link rel="stylesheet" href="moonpost-v2.css?v=2.0">
+<script src="moonpost-v2.js?v=2.0"></script>
 <script src="obs-protocol-v55.js" defer></script>
 <script src="observatory-config-v55.js" defer></script>
 <script src="observatory-v55.js" defer></script>
@@ -592,6 +594,7 @@ function drawHome(repaint=true){const ms=now(), data=demo?{n:preview,stats:[1,.7
 function btn(label,fn,cls='minor'){const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=label;b.addEventListener('click',async()=>{b.disabled=true;try{await fn()}catch{if(!$('veil').hidden){$('psub').textContent=T('刚才没有保存成功，原有记录没有被替换。请重试或导出备份。')}else announce(T('刚才没有保存成功，请重试。'))}finally{b.disabled=false}});return b}
 function announce(line){sessionBanter=line;drawHome(false)}
 function resetModalContent(){
+ $('panel').classList.remove('moonpost-panel');
  if(posterURL){URL.revokeObjectURL(posterURL);posterURL=''}
  $('panel').querySelector('.actual')?.remove();
  const old=$('settingsView'),fresh=old.cloneNode(false);fresh.hidden=true;old.replaceWith(fresh);$('actions').replaceChildren();
@@ -916,7 +919,7 @@ function check(v){
   if(x.nick!==undefined&&!text5(x.nick,24)||x.avatar!==undefined&&!profiles.includes(x.avatar)||x.baseline!==undefined&&!clock5.test(x.baseline))throw Error(T('设置损坏'));
   if(x.faves!==undefined&&(!Array.isArray(x.faves)||x.faves.length>1000||!x.faves.every(a=>text5(a,80))||new Set(x.faves).size!==x.faves.length))throw Error(T('收藏损坏'));
   const ok=n=>n&&text5(n.id,80)&&text5(n.title,80)&&text5(n.body,4000)&&Number.isSafeInteger(n.at)&&n.at>=0&&n.at<=8640000000000000&&(n.when===''||day5.test(n.when));
-  for(const a of ['notes','luck'])if(x[a]!==undefined&&(!Array.isArray(x[a])||x[a].length>1000||!x[a].every(ok)||new Set(x[a].map(n=>n.id)).size!==x[a].length))throw Error(T('私人记录损坏'));
+  for(const a of ['notes','luck'])if(x[a]!==undefined&&(!Array.isArray(x[a])||x[a].length>(a==='notes'?MoonPost.MAX_NOTES:1000)||!x[a].every(a==='notes'?MoonPost.validNote:ok)||new Set(x[a].map(n=>n.id)).size!==x[a].length))throw Error(T('私人记录损坏'));
   if(x.draft!==undefined&&x.draft!==null&&(!text5(x.draft.title,80)||!text5(x.draft.body,4000)||!(x.draft.when===''||day5.test(x.draft.when))||!['self','future','luck'].includes(x.draft.kind)))throw Error(T('草稿损坏'));
  }
  return v;
@@ -1198,7 +1201,7 @@ function boxVisible(){const x=s.extras;return Boolean(x?.notes?.length||x?.luck?
 function moon(){
  if(!demo&&!giftMode)uiObsEmit('moon_post_open','home');
  modal(T('月亮邮局'),T('今天，有什么值得被月亮记住的事情吗？'),'moon');
- act(btn(T('写给自己'),()=>editor('self'),'gold'),btn(T('写给未来的我'),()=>editor('future')),btn(T('月光宝盒'),moonBox));
+ act(btn(T('写给自己'),()=>collection('self'),'gold'),btn(T('写给未来的我'),()=>editor('future')),btn(T('月光宝盒'),moonBox));
  show().append(div('v5reward',T('寄往远方 · 即将开放'),'p'),div('tiny',T('目前只留给自己。不联机、不匹配、不收信。')));act(btn(T('返回'),()=>close(),'quiet cancel'));
 }
 function moonBox(){
@@ -1220,22 +1223,24 @@ function baselineDialog(){
  act(btn(T('保存基准'),async()=>{await tx(()=>{if(a.value)xtra().baseline=a.value;else delete xtra().baseline;return true});settings()},'gold'),btn(T('取消'),settings,'quiet cancel'));
 }
 function collection(kind){
+ if(kind==='self'){mpArchive();return}
  const names={self:T('写给自己'),future:T('写给未来的我'),memory:T('那年今日'),luck:T('好运果实'),faves:T('珍藏的祝福')};
  modal(names[kind],kind==='future'?T('未来来信来自你自己。日期到了，再回来读。'):T('只保存在当前浏览器。'),'collection');const sec=show(), day=E.localKey(new Date(now()));
  if(kind==='faves'){
   const rr=s.records.filter(r=>r.state==='yes'&&s.extras?.faves?.includes(r.id));if(!rr.length)sec.append(div('hint',T('还没有收藏的祝福。')));
   for(const r of rr.reverse()){const card=div('v5reward','','section');fillBlessing(card,r,'');card.append(btn(T('取消收藏'),async()=>{await tx(()=>{xtra().faves=(xtra().faves||[]).filter(id=>id!==r.id);return true});drawHome(false);collection(kind)}));sec.append(card)}
  }else{
-  const rows=((kind==='luck'?s.extras?.luck:s.extras?.notes)||[]).filter(n=>kind==='self'?!n.when:kind==='future'?!!n.when:kind==='memory'?(!n.when||n.when<=day)&&E.localKey(new Date(n.at)).slice(5)===day.slice(5)&&E.localKey(new Date(n.at))!==day:true).slice().reverse();
+  const rows=((kind==='luck'?s.extras?.luck:s.extras?.notes)||[]).filter(n=>kind==='self'?!n.when:kind==='future'?!!n.when:kind==='memory'?(!n.when||n.when<=day)&&MoonPost.parts(n)?.day.slice(5)===day.slice(5)&&MoonPost.parts(n)?.day!==day:true).slice().reverse();
   if(!rows.length)sec.append(div('hint',T('这里还没有记录。')));
-  for(const n of rows){const locked=n.when&&n.when>day, card=div('v5reward','','section');card.append(div('seal',locked?T('给未来的我'):n.title||T('无题')),div('v5stamp',locked?T('从 ')+dateText(n.when)+T(' 起可读'):dateText(E.localKey(new Date(n.at)))));if(!locked){card.append(div('v5letter',n.body));card.append(btn(T('编辑'),()=>editor(kind==='luck'?'luck':n.when?'future':'self',n)))}card.append(btn(T('删除'),()=>deletePrivate(kind,n)));sec.append(card)}
+  for(const n of rows){const locked=n.when&&n.when>day, card=div('v5reward','','section');card.append(div('seal',locked?T('给未来的我'):n.title||T('无题')),div('v5stamp',locked?T('从 ')+dateText(n.when)+T(' 起可读'):dateText(kind==='luck'?E.localKey(new Date(n.at)):MoonPost.parts(n)?.day||E.localKey(new Date(n.at)))));if(!locked){card.append(div('v5letter',n.body));card.append(btn(T('编辑'),()=>editor(kind==='luck'?'luck':n.when?'future':'self',n)))}card.append(btn(T('删除'),()=>deletePrivate(kind,n)));sec.append(card)}
   if(['self','future','luck'].includes(kind))act(btn(kind==='luck'?T('记一件小事'):T('写一封信'),()=>editor(kind),'gold'));
  }
  act(btn(T('返回宝盒'),moonBox,'quiet cancel'));
 }
-function deletePrivate(kind,n){modal(T('删除这条私人记录？'),T('删除后不会显示在月光宝盒或好运果实里。'),'delete');
- act(btn(T('确认删除'),async()=>{await tx(()=>{const field=kind==='luck'?'luck':'notes';xtra()[field]=(xtra()[field]||[]).filter(x=>x.id!==n.id);return true});drawHome(false);collection(kind)},'gold'),btn(T('保留记录'),()=>collection(kind),'quiet cancel'))}
-function editor(kind,entry=null){
+function deletePrivate(kind,n,back=()=>collection(kind)){modal(T('删除这条私人记录？'),T('删除后不会显示在月光宝盒或好运果实里。'),'delete');
+ act(btn(T('确认删除'),async()=>{await tx(()=>{const field=kind==='luck'?'luck':'notes';xtra()[field]=(xtra()[field]||[]).filter(x=>x.id!==n.id);return true});drawHome(false);back()},'gold'),btn(T('保留记录'),back,'quiet cancel'))}
+function editor(kind,entry=null,back=moonBox){
+ if(entry&&kind!=='luck'&&MoonPost.locked(entry,E.localKey(new Date(now())))){back();return}
  modal(kind==='future'?T('写给未来的我'):kind==='luck'?T('今天，我遇见了好运'):T('写给自己'),T('仅留给自己。共用设备的人可能看到；这不是加密保险箱。'),'editor');
  const sec=show(), prev=entry||((s.extras?.draft?.kind===kind)?s.extras.draft:null);
  const title=document.createElement('input');title.className='v5text';title.placeholder=T('标题（可不写）');title.setAttribute('aria-label',T('信件标题'));title.maxLength=80;title.value=prev?.title||'';
@@ -1247,9 +1252,117 @@ function editor(kind,entry=null){
  for(const field of [title,body,when])field.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(saveDraft,180)});
  act(btn(T('保存'),async()=>{clearTimeout(timer);if(!body.value.trim()){status.textContent=T('先写一点内容吧。');return}if(kind==='future'&&(!when.value||!when.reportValidity())){status.textContent=T('给未来的我选一个日期。');return}
   const d=draft();await tx(()=>{const field=kind==='luck'?'luck':'notes',list=xtra()[field]||(xtra()[field]=[]);
-   const data={id:entry?.id||now().toString(36)+'-'+seed().toString(36),title:d.title,body:d.body,when:d.when,at:entry?.at||now()};const i=list.findIndex(x=>x.id===data.id);if(i<0)list.push(data);else list[i]=data;if(!entry&&xtra().draft?.kind===kind)xtra().draft=null;return true});
-  if(kind!=='luck')uiObsEmit('journal_save','home');drawHome(false);moonBox()
- },'gold'),btn(T('返回宝盒'),async()=>{clearTimeout(timer);if(!entry&&(title.value||body.value))await saveDraft();if(!status.textContent.includes(T('未能保存')))moonBox()},'quiet cancel'));
+   if(kind==='luck'){const data={id:entry?.id||now().toString(36)+'-'+seed().toString(36),title:d.title,body:d.body,when:d.when,at:entry?.at||now()};const i=list.findIndex(x=>x.id===data.id);if(i<0)list.push(data);else list[i]=data;if(!entry&&xtra().draft?.kind===kind)xtra().draft=null;return true}
+   const stamp=now(), id=entry?.id||stamp.toString(36)+'-'+seed().toString(36),i=list.findIndex(x=>x.id===id);
+   if(entry&&i<0)throw Error('Record no longer exists');
+   if(entry&&kind!=='luck'&&(MoonPost.locked(list[i],E.localKey(new Date(stamp)))||list[i].title!==entry.title||list[i].body!==entry.body||list[i].when!==entry.when))throw Error('Record changed or sealed');
+   const fields={title:d.title,body:d.body,when:kind==='future'?d.when:''};
+   if(i<0)list.push({id,...fields,...(kind==='luck'?{at:stamp}:MoonPost.mark(stamp))});
+   else{const prior=list[i],changed=prior.title!==fields.title||prior.body!==fields.body||prior.when!==fields.when;list[i]={...prior,...fields,...(kind!=='luck'&&changed?MoonPost.revision(stamp):{})}}
+   if(!entry&&xtra().draft?.kind===kind)xtra().draft=null;return true});
+  if(kind!=='luck')uiObsEmit('journal_save','home');drawHome(false);if(!entry&&kind==='self'&&mpState&&back===mpReturn){mpState.months.add(E.localKey(new Date(now())).slice(0,7));mpState.scroll=0;mpState.search=false;mpState.query=''}back()
+ },'gold'),btn(T('返回宝盒'),async()=>{clearTimeout(timer);if(!entry&&(title.value||body.value))await saveDraft();if(!status.textContent.includes(T('未能保存')))back()},'quiet cancel'));
+}
+
+// Moon Post V2: only the self-letter archive, with sealed letters protected in backups/search.
+const MP=MoonPost, mpText=(zh,en)=>lang==='en'?en:zh;
+let mpState=null;
+function mpButton(text,fn,cls=''){return btn(text,fn,cls)}
+function mpCapture(){if(mpState)mpState.scroll=$('panel').scrollTop}
+function mpReturn(){if(mpState)mpArchive(true);else moonBox()}
+function mpArchive(restore=false){
+ const rows=(s.extras?.notes||[]).filter(n=>!n.when), grouped=MP.groups(rows);
+ if(!restore||!mpState)mpState={months:new Set(grouped.size?[grouped.keys().next().value]:[]),expanded:new Set(),limits:new Map(),scroll:0,search:false,query:'',beforeSearch:0};
+ const state=mpState;
+ modal(mpText('写给自己的信','Letters to myself'),mpText('共 '+rows.length+' 封信',rows.length+' letters'),'moonpost');
+ const panel=$('panel');panel.classList.add('moonpost-panel');
+ const sec=show(), bar=div('mp-toolbar','','div'), list=div('mp-list','','div');
+ const write=mpButton(mpText('＋ 写一封信','＋ Write a letter'),()=>{mpCapture();editor('self',null,mpReturn)},'mp-write');
+ const searchBtn=mpButton(mpText('⌕ 搜索','⌕ Search'),()=>{if(state.search)return;state.beforeSearch=panel.scrollTop;state.search=true;state.query='';mpArchive(true);$('mpSearchInput')?.focus()},'mp-quiet');
+ const more=mpButton(mpText('更多操作 ···','More ···'),()=>{const open=sec.querySelector('.mp-top-menu');if(open){open.remove();return}const menu=div('mp-menu mp-top-menu','','div');menu.append(mpButton(mpText('备份与恢复','Backup and restore'),()=>{mpCapture();mpBackup()},''),mpButton(T('取消'),()=>menu.remove(),''));bar.after(menu)},'mp-quiet');
+ bar.append(write,searchBtn,more);sec.append(bar);
+ function closeMenus(){list.querySelectorAll('.mp-menu').forEach(x=>x.remove())}
+ function row(n){
+  const article=div('mp-row','','article'), head=div('mp-row-head','','div'), stamp=div('mp-stamp',MP.label(n,lang==='en'),'span');
+  article.dataset.letterId=n.id;const open=state.expanded.has(n.id);
+  const dots=mpButton('···',()=>{const old=article.querySelector('.mp-menu');closeMenus();if(old)return;const menu=div('mp-menu','','div');menu.append(mpButton(T('编辑'),()=>{mpCapture();editor('self',n,mpReturn)},''),mpButton(T('删除'),()=>{mpCapture();deletePrivate('self',n,mpReturn)},'mp-danger'),mpButton(T('取消'),()=>menu.remove(),''));head.after(menu)},'mp-row-more');
+  dots.setAttribute('aria-label',mpText('信件操作','Letter actions'));
+  head.append(stamp,dots);
+  const body=mpButton('',()=>{
+   const before=article.getBoundingClientRect().top;
+   const was=state.expanded.has(n.id);if(was)state.expanded.delete(n.id);else state.expanded.add(n.id);
+   body.setAttribute('aria-expanded',String(!was));edit.hidden=was||!edit.textContent;
+   panel.scrollTop+=article.getBoundingClientRect().top-before;
+   if(was&&article.getBoundingClientRect().bottom<panel.getBoundingClientRect().top+25)article.scrollIntoView({block:'start'});state.scroll=panel.scrollTop;
+  },'mp-row-button');
+  body.setAttribute('aria-expanded',String(open));
+  if(n.title)body.append(div('mp-title',n.title,'div'));
+  body.append(div('mp-body',n.body,'div'));
+  const edit=div('mp-modified',MP.modified(n,lang==='en'),'div');edit.hidden=!open||!edit.textContent;body.append(edit);
+  article.append(head,body);return article;
+ }
+ function appendPage(container,items,key){
+  const count=state.limits.get(key)||30;container.replaceChildren();
+  for(const n of items.slice(0,count))container.append(row(n));
+  if(items.length>count)container.append(mpButton(mpText('继续查看（剩余 '+(items.length-count)+' 封）','Show more ('+(items.length-count)+')'),()=>{const y=panel.scrollTop;state.limits.set(key,count+30);appendPage(container,items,key);panel.scrollTop=y},'mp-load'));
+ }
+ function render(){
+  list.replaceChildren();if(state.search){
+   const matching=MP.search(rows,state.query,E.localKey(new Date(now())));
+   list.append(div('mp-count',mpText('找到 '+matching.length+' 封信',matching.length+' results')));
+   const holder=div('mp-results','','div');list.append(holder);appendPage(holder,matching,'search');
+   if(!matching.length)holder.append(div('hint',mpText('没有找到相关信件。','No matching letters.')));return;
+  }
+  if(!rows.length){list.append(div('hint',mpText('还没有写给自己的信。','No letters yet.')));return}
+  for(const [month,items] of grouped){
+   const group=div('mp-group','','section'), content=div('mp-month-rows','','div');
+   const [year,m]=month.split('-'), label=mpText(year+'年'+Number(m)+'月 · '+items.length+'封',month+' · '+items.length+' letters');
+   const toggle=mpButton('',()=>{const open=state.months.has(month);if(open){state.months.delete(month);content.replaceChildren()}else{state.months.add(month);appendPage(content,items,month)}content.hidden=open;toggle.setAttribute('aria-expanded',String(!open));chevron.textContent=open?'›':'⌄'},'mp-month');
+   const chevron=div('mp-chevron',state.months.has(month)?'⌄':'›','span');toggle.append(div('',label,'span'),chevron);
+   toggle.setAttribute('aria-expanded',String(state.months.has(month)));content.hidden=!state.months.has(month);
+   if(!content.hidden)appendPage(content,items,month);
+   group.append(toggle,content);list.append(group);
+  }
+ }
+ if(state.search){
+  const field=div('mp-search','','div'), input=document.createElement('input');input.id='mpSearchInput';input.type='search';input.className='v5text';input.placeholder=mpText('搜索标题或正文','Search titles or text');input.setAttribute('aria-label',input.placeholder);input.value=state.query;
+  input.addEventListener('input',()=>{state.query=input.value;state.limits.delete('search');render()});
+  field.append(input,mpButton(mpText('退出搜索','Exit search'),()=>{state.search=false;state.query='';state.scroll=state.beforeSearch;mpArchive(true)},''));sec.append(field);
+ }
+ sec.append(list);render();act(btn(T('返回宝盒'),()=>{mpState=null;moonBox()},'quiet cancel'));
+ panel.scrollTop=restore?state.scroll:0;
+}
+function mpDownload(text,name,type){
+ const blob=new Blob([text],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+function mpBackup(){
+ modal(mpText('备份与恢复','Backup and restore'),mpText('所有操作仅在当前设备进行。','All operations stay on this device.'),'moonpost-backup');
+ const sec=show(), content=div('mp-backup','','div'), status=div('mp-review','');status.setAttribute('role','status');
+ function freshNotes(){const latest=stored();return (latest||s).extras?.notes||[]}
+ const txt=mpButton(mpText('导出可阅读文本 TXT','Export readable TXT'),()=>{mpDownload(MP.readable(freshNotes(),E.localKey(new Date(now())),lang==='en'),'moon-post-readable-'+E.localKey(new Date(now()))+'.txt','text/plain;charset=utf-8');status.textContent=mpText('已准备下载，仅包含可以阅读的信件。','Download prepared; sealed letters excluded.')},'minor');
+ const json=mpButton(mpText('导出完整备份 JSON','Export complete JSON'),()=>{
+  modal(mpText('导出完整备份？','Export complete backup?'),mpText('完整备份包含私人信件原文，包括尚未开启的信件，请妥善保管。','This backup contains all private letters, including sealed letters. Keep it safe.'),'moonpost-export');
+  act(btn(mpText('确认导出','Confirm export'),()=>{mpDownload(JSON.stringify({format:'sleep-god-moonpost',version:2,notes:freshNotes()},null,2),'moon-post-backup-'+E.localKey(new Date(now()))+'.json','application/json');mpBackup()},'gold'),btn(T('取消'),mpBackup,'quiet cancel'));
+ },'minor');
+ const input=document.createElement('input');input.type='file';input.accept='.json,application/json';input.hidden=true;
+ input.addEventListener('change',async()=>{const file=input.files?.[0];input.value='';if(!file)return;
+  try{
+   if(file.size>64*1024*1024)throw Error('file too big');
+   const incoming=MP.parse(JSON.parse(await file.text()));
+   const original=freshNotes(),plan=MP.plan(original,incoming);
+   const info=p=>mpText('新增 '+p.added.length+' 封\n重复 '+p.duplicate+' 封\n冲突 '+p.conflict+' 封（保留原信）','New: '+p.added.length+'\nDuplicate: '+p.duplicate+'\nConflict: '+p.conflict+' (existing kept)');
+   modal(mpText('确认合并恢复','Confirm merge'),mpText('不会覆盖或删除现有信件。','Existing letters will never be overwritten or deleted.'),'moonpost-import');
+   const review=show();review.append(div('mp-review',info(plan)));
+   act(btn(mpText('确认合并','Confirm merge'),async()=>{
+    let result;await tx(()=>{const existing=xtra().notes||[];result=MP.plan(existing,incoming);
+      if(result.added.length!==plan.added.length||result.duplicate!==plan.duplicate||result.conflict!==plan.conflict||result.added.some((n,i)=>n.id!==plan.added[i]?.id))return false;
+      if(result.added.length)xtra().notes=existing.concat(result.added);return result.added.length?true:false});
+    if(!result||result.added.length!==plan.added.length||result.duplicate!==plan.duplicate||result.conflict!==plan.conflict||result.added.some((n,i)=>n.id!==plan.added[i]?.id)){mpBackup();$('psub').textContent=mpText('信件在另一页面发生变化，请重新选择备份并确认。','Letters changed in another page. Select the backup again.');return}
+    drawHome(false);mpBackup();$('psub').textContent=mpText('合并完成。','Merge complete.')+' '+info(result).replace(/\n/g,' · ');
+   },'gold'),btn(T('取消'),mpBackup,'quiet cancel'));
+  }catch{if(content.isConnected)status.textContent=mpText('无法读取备份。文件格式或数据不正确，原信件未被修改。','Invalid backup. Your existing letters are unchanged.');else{mpBackup();$('psub').textContent=mpText('无法读取备份，原信件未被修改。','Invalid backup. Existing letters are unchanged.')}}
+ });
+ content.append(txt,json,mpButton(mpText('从 JSON 备份恢复','Restore from JSON'),()=>input.click(),'minor'),input,div('tiny',mpText('TXT 不包含尚未开启的封存信件；JSON 包含全部信件，请妥善保管。恢复默认合并去重。','TXT excludes sealed letters. JSON contains all letters. Restore merges without overwriting.')),status);sec.append(content);act(btn(T('返回'),mpReturn,'quiet cancel'));
 }
 
 $('sign').addEventListener('click',()=>startNight().catch(()=>announce(T('刚才没有保存成功，请在设置中检查备份。'))));
